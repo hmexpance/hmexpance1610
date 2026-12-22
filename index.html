@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kharcho</title>
+<meta name="theme-color" content="#0f766e">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config={darkMode:'class'}</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0"></script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>body{font-family:system-ui,sans-serif}.c{background:#fff;border:1px solid #e2e8f0;border-radius:14px}.dark .c{background:#1e293b;border-color:#334155}input,select{background:transparent;border:1px solid #94a3b8;border-radius:8px;padding:8px;width:100%}.dark select option{background:#1e293b}.b{background:#0f766e;color:#fff;border-radius:8px;padding:8px 14px}</style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100" style="padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)">
+<div id="app" class="max-w-xl mx-auto p-3 pb-24"></div>
+<div id="modal" class="hidden fixed inset-0 bg-black/50 z-50 items-end justify-center"></div>
+<script>
+// ====== EDIT THESE 3 LINES ======
+const SB_URL='https://ywsfgfykjdprqnmdbzng.supabase.co', SB_KEY='sb_publishable_I7yofDi0cphGc2vH6G0pWw_fcmkI1LF', BOT='Hmexpance_bot';
+// ================================
+const sb=supabase.createClient(SB_URL,SB_KEY);
+const DEF=['Food','Travel','Kirana','Rent','Bills','Shopping','Salary','Other'];
+const MODES=['Cash','UPI','Debit Card','Credit Card','Bank'];
+const R=n=>'₹'+Number(n).toLocaleString('en-IN');
+const $=id=>document.getElementById(id);
+let U,TX=[],CATS=DEF,BUD=[],PROF={},UD=[],TL=null,tab='home',F={q:'',cat:'',mode:''},ch={};
+try{if(localStorage.theme==='dark')document.documentElement.classList.add('dark')}catch(e){}
+if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand()}
+// PWA
+const icon="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#0f766e"/><text x="256" y="340" font-size="280" text-anchor="middle" fill="#fff">₹</text></svg>');
+const mf={name:"Kharcho",short_name:"Kharcho",start_url:location.pathname,display:"standalone",background_color:"#0f766e",theme_color:"#0f766e",icons:[{src:icon,sizes:"512x512",type:"image/svg+xml"}]};
+const ml=document.createElement('link');ml.rel='manifest';ml.href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}));document.head.appendChild(ml);
+
+const cycleStart=()=>{const d=new Date(),c=PROF.cycle_day||1;let s=new Date(d.getFullYear(),d.getMonth(),c);if(d<s)s=new Date(d.getFullYear(),d.getMonth()-1,c);return s.toLocaleDateString('en-CA')};
+const sum=(r,t)=>r.filter(x=>x.type===t).reduce((a,x)=>a+Number(x.amount),0);
+const cyc=()=>TX.filter(x=>x.date>=cycleStart());
+
+async function init(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){return authView()}
+  U=session.user;await load();
+  sb.channel('tx').on('postgres_changes',{event:'*',schema:'public',table:'transactions'},load).subscribe();
+}
+async function load(){
+  const [t,c,b,p,u,l]=await Promise.all([
+    sb.from('transactions').select('*').order('date',{ascending:false}).order('id',{ascending:false}),
+    sb.from('categories').select('*'),sb.from('budgets').select('*'),
+    sb.from('profiles').select('*').eq('id',U.id).maybeSingle(),
+    sb.from('udhar').select('*').order('id',{ascending:false}),
+    sb.from('telegram_links').select('*').maybeSingle()]);
+  TX=t.data||[];CATS=DEF.concat((c.data||[]).map(x=>x.name));BUD=b.data||[];PROF=p.data||{};UD=u.data||[];TL=l.data;render();
+}
+function authView(){
+  $('app').innerHTML=`<div class="c p-5 mt-10 space-y-3"><h1 class="text-2xl font-bold">Kharcho ₹</h1><p class="text-sm opacity-70">Tamaro hisab, Telegram ane web ma ek j jagyae.</p>
+  <input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password (min 6)">
+  <div class="flex gap-2"><button class="b flex-1" onclick="auth('in')">Login</button><button class="b flex-1 !bg-slate-600" onclick="auth('up')">Sign up</button></div>
+  <button class="w-full border rounded-lg p-2" onclick="sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}})">Google thi login</button><p id="msg" class="text-sm text-red-500"></p></div>`;
+}
+async function auth(k){
+  const a={email:$('em').value,password:$('pw').value};
+  const {error}=k==='in'?await sb.auth.signInWithPassword(a):await sb.auth.signUp(a);
+  if(error)return $('msg').textContent=error.message;
+  location.reload();
+}
+const logout=async()=>{await sb.auth.signOut();location.reload()};
+const setTab=t=>{tab=t;render()};
+
+function render(){
+  const nav=['home','txns','budget','udhar','settings'].map(t=>`<button onclick="setTab('${t}')" class="flex-1 py-3 text-sm ${tab===t?'font-bold text-teal-600':''}">${{home:'Home',txns:'Entries',budget:'Budget',udhar:'Udhar',settings:'Settings'}[t]}</button>`).join('');
+  $('app').innerHTML=views[tab]()+`<button onclick="openForm()" class="fixed right-4 bottom-20 w-14 h-14 rounded-full b text-3xl shadow-lg" style="margin-bottom:env(safe-area-inset-bottom)">+</button>
+  <div class="fixed bottom-0 left-0 right-0 bg-white dark:bg-slate-800 border-t flex max-w-xl mx-auto" style="padding-bottom:env(safe-area-inset-bottom)">${nav}</div>`;
+  if(tab==='home')charts();
+}
+const row=x=>`<div class="c p-3 flex justify-between items-center mb-2"><div><div class="font-medium">${x.category} <span class="text-xs opacity-60">${x.mode}</span></div><div class="text-xs opacity-60">${x.date} ${x.note||''}</div></div>
+<div class="text-right"><div class="font-bold ${x.type==='income'?'text-green-600':'text-red-500'}">${x.type==='income'?'+':'-'}${R(x.amount)}</div><button class="text-xs underline mr-2" onclick="openForm(${x.id})">Edit</button><button class="text-xs underline text-red-500" onclick="delTx(${x.id})">Delete</button></div></div>`;
+
+const views={
+home(){const r=cyc(),i=sum(r,'income'),e=sum(r,'expense');
+  return `<h2 class="text-lg font-bold my-2">Namaste ${PROF.name||''} 👋</h2>
+  <div class="grid grid-cols-3 gap-2 text-center"><div class="c p-2"><div class="text-xs">Income</div><b class="text-green-600">${R(i)}</b></div><div class="c p-2"><div class="text-xs">Expense</div><b class="text-red-500">${R(e)}</b></div><div class="c p-2"><div class="text-xs">Balance</div><b>${R(i-e)}</b></div></div>
+  <div class="c p-3 mt-3"><div class="text-sm font-medium mb-1">Category-wise kharcho</div><canvas id="pie" height="200"></canvas></div>
+  <div class="c p-3 mt-3"><div class="text-sm font-medium mb-1">Chella 6 mahina</div><canvas id="bar" height="180"></canvas></div>
+  <div class="c p-3 mt-3 text-sm">${insight()}</div>
+  <h3 class="font-medium mt-4 mb-2">Recent</h3>${TX.slice(0,5).map(row).join('')||'<p class="opacity-60 text-sm">Haji koi entry nathi. + dabavo.</p>'}`},
+txns(){
+  let r=TX.filter(x=>(!F.cat||x.category===F.cat)&&(!F.mode||x.mode===F.mode)&&(!F.q||(x.note+x.category).toLowerCase().includes(F.q.toLowerCase())));
+  return `<div class="space-y-2 my-2"><input placeholder="Search" value="${F.q}" oninput="F.q=this.value;list()">
+  <div class="flex gap-2"><select onchange="F.cat=this.value;list()"><option value="">Badhi category</option>${CATS.map(c=>`<option ${F.cat===c?'selected':''}>${c}</option>`).join('')}</select><select onchange="F.mode=this.value;list()"><option value="">Badhi mode</option>${MODES.map(c=>`<option ${F.mode===c?'selected':''}>${c}</option>`).join('')}</select></div>
+  <button class="b text-sm" onclick="csv()">CSV download</button></div><div id="list">${r.map(row).join('')||'<p class="text-sm opacity-60">Kai malyu nahi.</p>'}</div>`},
+budget(){const r=cyc().filter(x=>x.type==='expense');
+  const bars=BUD.map(b=>{const s=r.filter(x=>b.category==='ALL'||x.category===b.category).reduce((a,x)=>a+Number(x.amount),0),p=Math.round(s/b.amount*100);
+    return `<div class="c p-3 mb-2"><div class="flex justify-between text-sm"><b>${b.category==='ALL'?'Overall':b.category}</b><span>${R(s)} / ${R(b.amount)} <button class="text-red-500 ml-1" onclick="delBud(${b.id})">✕</button></span></div><div class="h-2 bg-slate-200 rounded mt-2"><div class="h-2 rounded ${p>=100?'bg-red-500':p>=80?'bg-amber-500':'bg-teal-600'}" style="width:${Math.min(p,100)}%"></div></div><div class="text-xs mt-1">${p}% ${p>=100?'🚨 Limit poori':p>=80?'⚠️ 80% cross':''}</div></div>`}).join('');
+  return `<h2 class="font-bold my-2">Monthly Budget</h2>${bars||'<p class="text-sm opacity-60">Budget set nathi.</p>'}
+  <div class="c p-3 mt-3 space-y-2"><select id="bc"><option value="ALL">Overall</option>${CATS.map(c=>`<option>${c}</option>`).join('')}</select><input id="ba" type="number" placeholder="Limit ₹"><button class="b" onclick="saveBud()">Budget save</button></div>`},
+udhar(){const open=UD.filter(x=>!x.settled);
+  const gave=open.filter(x=>x.direction==='gave').reduce((a,x)=>a+Number(x.amount),0),took=open.filter(x=>x.direction==='took').reduce((a,x)=>a+Number(x.amount),0);
+  return `<h2 class="font-bold my-2">Udhar</h2><div class="grid grid-cols-2 gap-2 text-center mb-3"><div class="c p-2 text-xs">Levana<br><b class="text-green-600 text-base">${R(gave)}</b></div><div class="c p-2 text-xs">Devana<br><b class="text-red-500 text-base">${R(took)}</b></div></div>
+  ${open.map(x=>`<div class="c p-3 mb-2 flex justify-between items-center"><div><b>${x.person}</b><div class="text-xs">${x.direction==='gave'?'Me aapya':'Me lidha'} ${x.note||''}</div></div><div><b>${R(x.amount)}</b> <button class="b text-xs ml-2" onclick="settle(${x.id})">Settle</button></div></div>`).join('')||'<p class="text-sm opacity-60">Koi udhar baki nathi.</p>'}
+  <div class="c p-3 mt-3 space-y-2"><input id="up" placeholder="Naam"><input id="ua" type="number" placeholder="Amount ₹"><select id="ud"><option value="gave">Me aapya (levana)</option><option value="took">Me lidha (devana)</option></select><input id="un" placeholder="Note"><button class="b" onclick="addUdhar()">Add</button></div>`},
+settings(){const link=TL&&TL.code?`https://t.me/${BOT}?start=${TL.code}`:'';
+  return `<h2 class="font-bold my-2">Settings</h2><div class="c p-3 space-y-2"><label class="text-sm">Naam</label><input id="pn" value="${PROF.name||''}"><label class="text-sm">Budget cycle date (1-28)</label><input id="pc" type="number" min="1" max="28" value="${PROF.cycle_day||1}"><button class="b" onclick="saveProf()">Save</button></div>
+  <div class="c p-3 mt-3 space-y-2"><b>Telegram</b><p class="text-sm">${TL&&TL.chat_id?'✅ Connected':'Connected nathi'}</p><button class="b" onclick="genCode()">Connect Telegram</button>
+  ${link?`<p class="text-sm">Code: <b>${TL.code}</b></p><a class="underline text-teal-600 break-all" href="${link}" target="_blank">${link}</a>`:''}</div>
+  <div class="c p-3 mt-3 space-y-2"><b>Custom category</b><input id="nc" placeholder="Jem ke Mobile Recharge"><button class="b" onclick="addCat()">Add</button></div>
+  <div class="flex gap-2 mt-3"><button class="b flex-1 !bg-slate-600" onclick="document.documentElement.classList.toggle('dark');try{localStorage.theme=document.documentElement.classList.contains('dark')?'dark':'light'}catch(e){}">Dark/Light</button><button class="b flex-1 !bg-red-600" onclick="logout()">Logout</button></div>
+  <p class="text-xs opacity-60 mt-2">${U.email}</p>`}
+};
+const list=()=>{const t=tab;render();const i=document.querySelector('input[placeholder=Search]');if(i){i.focus();i.setSelectionRange(99,99)}};
+
+function insight(){
+  const s=new Date(cycleStart()),p=new Date(s);p.setMonth(p.getMonth()-1);
+  const by=(a,b)=>{const o={};TX.filter(x=>x.type==='expense'&&x.date>=a&&x.date<b).forEach(x=>o[x.category]=(o[x.category]||0)+Number(x.amount));return o};
+  const cur=by(s.toLocaleDateString('en-CA'),'9999'),prev=by(p.toLocaleDateString('en-CA'),s.toLocaleDateString('en-CA'));
+  const up=Object.keys(cur).map(k=>[k,cur[k]-(prev[k]||0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1])[0];
+  return up?`💡 <b>${up[0]}</b> ma pachhla mahina karta ${R(up[1])} vadhu kharcho thayo che.`:'💡 Koi category ma kharcho vadhyo nathi.';
+}
+function charts(){
+  Object.values(ch).forEach(c=>c.destroy());
+  const by={};cyc().filter(x=>x.type==='expense').forEach(x=>by[x.category]=(by[x.category]||0)+Number(x.amount));
+  if($('pie'))ch.p=new Chart($('pie'),{type:'doughnut',data:{labels:Object.keys(by),datasets:[{data:Object.values(by),backgroundColor:['#0f766e','#f59e0b','#ef4444','#6366f1','#84cc16','#ec4899','#06b6d4','#94a3b8']}]},options:{plugins:{legend:{position:'bottom'}}}});
+  const m={};for(let i=5;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);m[d.toLocaleDateString('en-CA').slice(0,7)]=0}
+  TX.filter(x=>x.type==='expense'&&m[x.date.slice(0,7)]!==undefined).forEach(x=>m[x.date.slice(0,7)]+=Number(x.amount));
+  if($('bar'))ch.b=new Chart($('bar'),{type:'bar',data:{labels:Object.keys(m),datasets:[{label:'Expense ₹',data:Object.values(m),backgroundColor:'#0f766e'}]}});
+}
+function openForm(id){
+  const x=TX.find(t=>t.id===id)||{type:'expense',date:new Date().toLocaleDateString('en-CA'),mode:'Cash',category:'Food'};
+  const o=(a,v)=>a.map(i=>`<option ${i===v?'selected':''}>${i}</option>`).join('');
+  $('modal').innerHTML=`<div class="c w-full max-w-xl p-4 space-y-2 !rounded-b-none" style="padding-bottom:calc(16px + env(safe-area-inset-bottom))"><b>${id?'Edit':'Navi'} entry</b>
+  <select id="ft"><option value="expense" ${x.type==='expense'?'selected':''}>Expense</option><option value="income" ${x.type==='income'?'selected':''}>Income</option></select>
+  <input id="fa" type="number" inputmode="decimal" placeholder="Amount ₹" value="${x.amount||''}"><select id="fc">${o(CATS,x.category)}</select><select id="fm">${o(MODES,x.mode)}</select>
+  <input id="fd" type="date" value="${x.date}"><input id="fn" placeholder="Note" value="${x.note||''}">
+  <div class="flex gap-2"><button class="b flex-1" onclick="saveTx(${id||0})">Save</button><button class="b flex-1 !bg-slate-500" onclick="closeForm()">Cancel</button></div></div>`;
+  $('modal').classList.replace('hidden','flex');
+}
+const closeForm=()=>$('modal').classList.replace('flex','hidden');
+async function saveTx(id){
+  const p={type:$('ft').value,amount:+$('fa').value,category:$('fc').value,mode:$('fm').value,date:$('fd').value,note:$('fn').value,user_id:U.id};
+  if(!p.amount)return alert('Amount nakho');
+  const {error}=id?await sb.from('transactions').update(p).eq('id',id):await sb.from('transactions').insert(p);
+  if(error)return alert(error.message);
+  closeForm();await load();if(p.type==='expense')budgetAlert(p.category);
+}
+function budgetAlert(cat){
+  const r=cyc().filter(x=>x.type==='expense');
+  BUD.filter(b=>b.category==='ALL'||b.category===cat).forEach(b=>{const s=r.filter(x=>b.category==='ALL'||x.category===b.category).reduce((a,x)=>a+Number(x.amount),0),p=s/b.amount;
+    if(p>=1)alert(`🚨 ${b.category==='ALL'?'Overall':b.category} budget poru thayu!`);else if(p>=.8)alert(`⚠️ ${b.category==='ALL'?'Overall':b.category} budget 80% cross thayu`)});
+}
+async function delTx(id){if(confirm('Delete karvu?')){await sb.from('transactions').delete().eq('id',id);load()}}
+async function saveBud(){const a=+$('ba').value;if(!a)return;await sb.from('budgets').upsert({user_id:U.id,category:$('bc').value,amount:a},{onConflict:'user_id,category'});load()}
+async function delBud(id){await sb.from('budgets').delete().eq('id',id);load()}
+async function addUdhar(){if(!$('up').value||!+$('ua').value)return;await sb.from('udhar').insert({user_id:U.id,person:$('up').value,amount:+$('ua').value,direction:$('ud').value,note:$('un').value});load()}
+async function settle(id){await sb.from('udhar').update({settled:true}).eq('id',id);load()}
+async function saveProf(){await sb.from('profiles').upsert({id:U.id,name:$('pn').value,cycle_day:+$('pc').value||1});load()}
+async function addCat(){const n=$('nc').value.trim();if(!n)return;await sb.from('categories').insert({user_id:U.id,name:n});load()}
+async function genCode(){const code=String(Math.floor(100000+Math.random()*900000));await sb.from('telegram_links').upsert({user_id:U.id,code,chat_id:TL?TL.chat_id:null});load()}
+function csv(){
+  const c='date,type,amount,category,mode,note\n'+TX.map(x=>[x.date,x.type,x.amount,x.category,x.mode,'"'+(x.note||'').replace(/"/g,'""')+'"'].join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'}));a.download='kharcho.csv';a.click();
+}
+init();
+</script>
+</body>
+</html>
