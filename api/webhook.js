@@ -187,7 +187,7 @@ async function refreshEntryMessage(chat, messageId, uid, tx) {
   });
 }
 
-const helpText = () => `👋 <b>Welcome to Kharcho!</b>\n` +
+const helpText = () => `👋 <b>Welcome to MoneyMitra!</b>\n` +
   `Just type naturally. I will understand the amount, type and category.\n\n` +
   `🍔 <code>50 idli</code> → Food expense\n` +
   `🎉 <code>1000 profit</code> → Income\n` +
@@ -274,7 +274,7 @@ async function sendTestReminder(chat, uid) {
 
 async function setupBot(chat) {
   await tg('setMyCommands', { commands: [
-    { command: 'start', description: 'Start Kharcho' },
+    { command: 'start', description: 'Start MoneyMitra' },
     { command: 'help', description: 'How to add entries' },
     { command: 'today', description: "Today's summary" },
     { command: 'month', description: 'Monthly summary' },
@@ -284,7 +284,7 @@ async function setupBot(chat) {
     { command: 'export', description: 'Export CSV' },
     { command: 'reminders', description: 'Daily reminder settings' }
   ]});
-  if (WEB) await tg('setChatMenuButton', { chat_id: chat, menu_button: { type: 'web_app', text: 'Kharcho', web_app: { url: WEB } } });
+  if (WEB) await tg('setChatMenuButton', { chat_id: chat, menu_button: { type: 'web_app', text: 'MoneyMitra', web_app: { url: WEB } } });
 }
 
 async function handle(u) {

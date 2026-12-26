@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kharcho</title>
+<title>MoneyMitra</title>
 <meta name="description" content="Your expenses, Telegram and web in one place.">
 <meta name="theme-color" content="#176b45">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0"></script>
@@ -317,7 +317,7 @@ if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.exp
 
 // PWA
 const icon="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#176b45"/><text x="256" y="345" font-family="Arial" font-size="280" font-weight="700" text-anchor="middle" fill="#fff">₹</text></svg>');
-const mf={name:"Kharcho",short_name:"Kharcho",start_url:location.pathname,display:"standalone",background_color:"#f7f3ec",theme_color:"#176b45",icons:[{src:icon,sizes:"512x512",type:"image/svg+xml"}]};
+const mf={name:"MoneyMitra",short_name:"MoneyMitra",start_url:location.pathname,display:"standalone",background_color:"#f7f3ec",theme_color:"#176b45",icons:[{src:icon,sizes:"512x512",type:"image/svg+xml"}]};
 const ml=document.createElement('link');ml.rel='manifest';ml.href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}));document.head.appendChild(ml);
 
 const ICONS={
@@ -403,8 +403,8 @@ function authView(){
   const isLogin=authMode==='login';
   $('app').innerHTML=`<section class="auth">
     <div class="auth-hero"><div class="auth-logo">${svg('wallet')}</div>
-    <h1>Kharcho</h1>
-    <p class="tagline">Your money, in one place</p>
+    <h1>MoneyMitra</h1>
+    <p class="tagline">Your money, your mitra</p>
     <div class="rule"></div></div>
     <form onsubmit="event.preventDefault();auth(this.querySelector('button[type=submit]'))">
       <div class="field"><label for="em">Email</label><input id="em" type="email" autocomplete="email" required placeholder="you@example.com"></div>
@@ -420,7 +420,7 @@ function authView(){
       </div>
       <p id="msg" class="msg" role="alert"></p>
     </form>
-    <p class="auth-switch">${isLogin?'New to Kharcho?':'Already have an account?'}
+    <p class="auth-switch">${isLogin?'New to MoneyMitra?':'Already have an account?'}
       <button class="link-btn" type="button" onclick="authMode='${isLogin?'signup':'login'}';authView()">${isLogin?'Create account':'Log in'}</button>
     </p>
   </section>`;
@@ -629,7 +629,7 @@ const views={
     const initial=(PROF.name||U.email||'K').trim().charAt(0).toUpperCase();
     const dark=document.documentElement.classList.contains('dark');
     const customChips=CUSTOM.length?`<div class="chips">${CUSTOM.map(c=>`<span class="chip">${esc(c.name)}<button onclick="delCat(${c.id})" aria-label="${esc(c.name)} delete">×</button></span>`).join('')}</div>`:'<p class="small muted">No custom categories yet.</p>';
-    return `<h2>Settings</h2><p class="muted" style="margin-top:-10px">Your preferences, your Kharcho</p>
+    return `<h2>Settings</h2><p class="muted" style="margin-top:-10px">Your preferences, your MoneyMitra</p>
     <section class="profile-card"><div class="avatar" style="width:56px;height:56px;font-size:22px">${esc(initial)}</div>
       <div class="row-main"><div class="row-title" style="font-size:19px">${esc(PROF.name||'Friend')}</div><div class="row-sub">${esc(U.email||'')}</div></div>
     </section>
@@ -819,7 +819,7 @@ function csv(){
   const data='date,type,amount,category,mode,note\n'+rows.map(x=>[x.date,x.type,x.amount,x.category,x.mode,'"'+String(x.note||'').replace(/"/g,'""')+'"'].join(',')).join('\n');
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));
-  a.download='kharcho.csv';a.click();URL.revokeObjectURL(a.href);
+  a.download='moneymitra.csv';a.click();URL.revokeObjectURL(a.href);
 }
 init();
 </script>
