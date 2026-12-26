@@ -4,17 +4,194 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kharcho</title>
-<meta name="theme-color" content="#0f766e">
-<script src="https://cdn.tailwindcss.com"></script>
-<script>tailwind.config={darkMode:'class'}</script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>
+<meta name="description" content="Tamaro hisab, Telegram ane web ma ek j jagyae.">
+<meta name="theme-color" content="#176b45">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<style>body{font-family:system-ui,sans-serif}.c{background:#fff;border:1px solid #e2e8f0;border-radius:14px}.dark .c{background:#1e293b;border-color:#334155}input,select{background:transparent;border:1px solid #94a3b8;border-radius:8px;padding:8px;width:100%}.dark select option{background:#1e293b}.b{background:#0f766e;color:#fff;border-radius:8px;padding:8px 14px}</style>
+<style>
+:root{
+  --bg:#f7f3ec;--surface:#fffefa;--ink:#171713;--muted:#77736a;--line:#e6e0d5;
+  --green:#176b45;--green-soft:#e8f2ec;--red:#bf3b30;--red-soft:#faecea;
+  --input:#fffefa;--nav:rgba(255,254,250,.96);--shadow:0 18px 50px rgba(45,38,25,.14)
+}
+html.dark{
+  --bg:#151513;--surface:#1d1d1a;--ink:#f4f1ea;--muted:#aaa59a;--line:#34322d;
+  --green:#35a46f;--green-soft:#1d3328;--red:#e06a5f;--red-soft:#3a2320;
+  --input:#1d1d1a;--nav:rgba(29,29,26,.96);--shadow:0 18px 50px rgba(0,0,0,.4)
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);
+  -webkit-font-smoothing:antialiased
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}
+a{color:var(--green)}
+#app{width:min(100%,680px);margin:0 auto;padding:22px 18px 112px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.green{color:var(--green)}
+.red{color:var(--red)}
+.eyebrow{font-size:13px;color:var(--muted);margin:0 0 3px}
+h1,h2,h3,p{margin-top:0}
+h1{font-size:34px;line-height:1.08;letter-spacing:-.035em;margin-bottom:8px}
+h2{font-size:25px;line-height:1.15;letter-spacing:-.025em;margin-bottom:18px}
+h3{font-size:16px;margin:26px 0 4px}
+.dot{color:var(--green)}
+.rule{height:2px;width:34px;background:var(--green);border-radius:99px;margin:14px 0 28px}
+.btn{
+  border:1px solid var(--green);background:var(--green);color:#fff;border-radius:10px;
+  min-height:48px;padding:11px 18px;font-weight:650;display:inline-flex;align-items:center;
+  justify-content:center;gap:8px;text-decoration:none
+}
+.btn.secondary{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.danger{background:transparent;color:var(--red);border-color:var(--line)}
+.btn.block{width:100%}
+.btn:active{transform:translateY(1px)}
+.link-btn{border:0;background:none;color:var(--green);padding:6px 2px;font-weight:600}
+.field{margin:18px 0}
+.field label{display:block;font-size:13px;font-weight:600;margin-bottom:5px}
+.field input,.field select,.field textarea,.search,.filter select{
+  width:100%;background:var(--input);border:0;border-bottom:1px solid var(--line);
+  border-radius:0;padding:11px 2px;outline:none
+}
+.field textarea{resize:vertical;min-height:44px}
+.field input:focus,.field select:focus,.field textarea:focus,.search:focus,.filter select:focus{border-bottom-color:var(--green)}
+.password-wrap{position:relative}
+.password-wrap input{padding-right:42px}
+.eye{position:absolute;right:0;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--muted);padding:8px}
+.auth{min-height:calc(100dvh - 130px);display:flex;flex-direction:column;justify-content:center;max-width:440px;margin:0 auto}
+.auth .tagline{font-size:17px;margin-bottom:0}
+.auth-actions{margin-top:26px;display:grid;gap:12px}
+.or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;margin:4px 0}
+.or:before,.or:after{content:"";height:1px;background:var(--line);flex:1}
+.google-g{font-weight:800;background:conic-gradient(from -45deg,#ea4335 0 25%,#fbbc05 0 50%,#34a853 0 75%,#4285f4 0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.auth-switch{text-align:center;margin-top:28px;color:var(--muted)}
+.msg{min-height:20px;color:var(--red);font-size:14px;margin-top:12px}
+.msg.ok{color:var(--green)}
+.loading{min-height:70dvh;display:grid;place-items:center;text-align:center;color:var(--muted)}
+.spinner{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--green);border-radius:50%;margin:0 auto 14px;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.top-row{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.avatar{width:42px;height:42px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--surface);flex:0 0 auto}
+.balance{padding:20px 0 18px;border-bottom:1px solid var(--line)}
+.balance-label{color:var(--muted);font-size:14px}
+.balance-amount{font-size:42px;line-height:1.05;font-weight:760;letter-spacing:-.04em;margin:5px 0 18px}
+.inout{display:grid;grid-template-columns:1fr 1fr}
+.inout>div:first-child{padding-right:18px;border-right:1px solid var(--line)}
+.inout>div:last-child{padding-left:18px}
+.inout span{display:block;color:var(--muted);font-size:13px;margin-bottom:3px}
+.inout b{font-size:18px}
+.today{display:flex;justify-content:space-between;gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
+.budget-line{padding:16px 0 4px}
+.progress{height:5px;background:var(--line);border-radius:99px;overflow:hidden;margin:9px 0 7px}
+.progress i{display:block;height:100%;background:var(--green);border-radius:99px}
+.progress i.warn{background:#d97706}.progress i.over{background:var(--red)}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin:26px 0 2px}
+.section-head h3{margin:0}
+.list{border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:13px;padding:15px 0;border-bottom:1px solid var(--line)}
+.row-main{flex:1;min-width:0}
+.row-title{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-sub{color:var(--muted);font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-amount{font-weight:720;text-align:right;white-space:nowrap}
+.row-actions{display:flex;gap:2px}
+.icon-btn{width:34px;height:34px;border:0;background:none;color:var(--muted);display:grid;place-items:center;border-radius:50%}
+.icon-btn:hover{background:var(--green-soft);color:var(--green)}
+.icon-btn.delete:hover{background:var(--red-soft);color:var(--red)}
+.cat-icon{width:42px;height:42px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;flex:0 0 auto;background:var(--surface)}
+.cat-icon svg,.icon-btn svg,.nav-btn svg,.eye svg{width:20px;height:20px}
+.empty{padding:28px 0;color:var(--muted);text-align:center;border-bottom:1px solid var(--line)}
+.insight{color:var(--muted);font-size:14px;line-height:1.5;padding:16px 0 0}
+.toolbar{display:grid;gap:12px;margin-bottom:8px}
+.search{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--surface)}
+.filter{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.filter select{border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:var(--surface)}
+.toolbar-row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.panel{border-top:1px solid var(--line);padding:20px 0;margin-top:24px}
+.panel h3{margin-top:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.summary{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:18px 0 8px}
+.summary>div{padding:16px 0}
+.summary>div:first-child{border-right:1px solid var(--line);padding-right:18px}
+.summary>div:last-child{padding-left:18px}
+.summary span{display:block;color:var(--muted);font-size:13px;margin-bottom:4px}
+.summary b{font-size:22px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:8px 12px;display:inline-flex;gap:7px;align-items:center}
+.chip button{border:0;background:none;color:var(--muted);padding:0}
+.status{display:flex;align-items:center;gap:9px;margin:12px 0}
+.status-dot{width:9px;height:9px;border-radius:50%;background:#c7c0b3}
+.status-dot.on{background:var(--green)}
+.code{font-size:22px;letter-spacing:.14em;font-weight:750}
+.fab{
+  position:fixed;right:max(18px,calc(50% - 322px));bottom:calc(88px + env(safe-area-inset-bottom));
+  width:56px;height:56px;border-radius:50%;border:0;background:var(--green);color:#fff;
+  font-size:30px;line-height:1;box-shadow:0 10px 28px rgba(23,107,69,.28);z-index:20
+}
+.bottom-nav{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(100%,680px);
+  display:flex;background:var(--nav);border-top:1px solid var(--line);z-index:19;
+  padding:7px 8px calc(7px + env(safe-area-inset-bottom));backdrop-filter:blur(14px)
+}
+.nav-btn{flex:1;border:0;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;padding:5px 2px;position:relative}
+.nav-btn.active{color:var(--ink);font-weight:700}
+.nav-btn.active:before{content:"";position:absolute;top:-8px;width:28px;height:2px;background:var(--green);border-radius:99px}
+#modal{position:fixed;inset:0;background:rgba(20,18,14,.48);z-index:50;display:none;align-items:flex-end;justify-content:center}
+#modal.open{display:flex}
+.sheet{
+  width:min(100%,680px);max-height:94dvh;overflow:auto;background:var(--surface);
+  border-radius:22px 22px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));
+  box-shadow:var(--shadow);animation:up .22s ease-out
+}
+@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.sheet-head h2{margin:0;font-size:22px}
+.type-tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);margin-bottom:8px}
+.type-tabs button{border:0;background:none;padding:12px;color:var(--muted);font-weight:650;border-bottom:2px solid transparent}
+.type-tabs button.active.expense{color:var(--red);border-bottom-color:var(--red)}
+.type-tabs button.active.income{color:var(--green);border-bottom-color:var(--green)}
+.amount-wrap{display:flex;align-items:center;justify-content:center;gap:5px;padding:20px 0 8px}
+.amount-wrap span{font-size:34px;font-weight:700}
+.amount-wrap input{width:min(240px,70vw);border:0;border-bottom:1px solid var(--line);background:transparent;text-align:center;font-size:46px;font-weight:760;letter-spacing:-.04em;outline:none;padding:2px}
+.amount-wrap input:focus{border-bottom-color:var(--green)}
+.label{font-size:13px;color:var(--muted);font-weight:650;margin:20px 0 10px}
+.cat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 8px}
+.cat-choice{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--muted);padding:2px}
+.cat-choice .cat-icon{width:52px;height:52px}
+.cat-choice.selected{color:var(--ink);font-weight:700}
+.cat-choice.selected .cat-icon{border-color:var(--green);color:var(--green);background:var(--green-soft);box-shadow:inset 0 0 0 1px var(--green)}
+.mode-row{display:flex;flex-wrap:wrap;gap:8px}
+.mode-btn{border:1px solid var(--line);background:transparent;border-radius:99px;padding:9px 14px}
+.mode-btn.selected{border-color:var(--green);color:var(--green);background:var(--green-soft);font-weight:700}
+.sheet-actions{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:24px}
+#toast{
+  position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,16px);
+  background:#171713;color:#fff;border-radius:99px;padding:11px 16px;z-index:80;opacity:0;pointer-events:none;
+  transition:.2s;max-width:calc(100% - 32px);text-align:center;font-size:14px;box-shadow:var(--shadow)
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(min-width:760px){
+  #app{padding-top:38px}
+  .sheet{border-radius:22px;margin-bottom:24px}
+  #modal{align-items:center;padding:24px}
+}
+@media(max-width:420px){
+  #app{padding-left:16px;padding-right:16px}
+  .balance-amount{font-size:38px}
+  .row-actions{display:none}
+  .row{cursor:pointer}
+}
+</style>
 </head>
-<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100" style="padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)">
-<div id="app" class="max-w-xl mx-auto p-3 pb-24"></div>
-<div id="modal" class="hidden fixed inset-0 bg-black/50 z-50 items-end justify-center"></div>
+<body>
+<main id="app"><div class="loading"><div><div class="spinner"></div>Load thay chhe...</div></div></main>
+<div id="modal" role="dialog" aria-modal="true" aria-label="Entry form"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <script>
 // ====== EDIT THESE 3 LINES ======
 const SB_URL='https://ywsfgfykjdprqnmdbzng.supabase.co', SB_KEY='sb_publishable_I7yofDi0cphGc2vH6G0pWw_fcmkI1LF', BOT='Hmexpance_bot';
@@ -22,141 +199,478 @@ const SB_URL='https://ywsfgfykjdprqnmdbzng.supabase.co', SB_KEY='sb_publishable_
 const sb=supabase.createClient(SB_URL,SB_KEY);
 const DEF=['Food','Travel','Kirana','Rent','Bills','Shopping','Salary','Other'];
 const MODES=['Cash','UPI','Debit Card','Credit Card','Bank'];
-const R=n=>'₹'+Number(n).toLocaleString('en-IN');
 const $=id=>document.getElementById(id);
-let U,TX=[],CATS=DEF,BUD=[],PROF={},UD=[],TL=null,tab='home',F={q:'',cat:'',mode:''},ch={};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+const todayStr=()=>new Date().toLocaleDateString('en-CA');
+let U=null,TX=[],CATS=DEF,CUSTOM=[],BUD=[],PROF={},UD=[],TL=null,tab='home',authMode='login';
+let F={q:'',cat:'',mode:''};
+let form={id:0,type:'expense',category:'Food',mode:'Cash'};
+let toastTimer=null;
+
 try{if(localStorage.theme==='dark')document.documentElement.classList.add('dark')}catch(e){}
 if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand()}
+
 // PWA
-const icon="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#0f766e"/><text x="256" y="340" font-size="280" text-anchor="middle" fill="#fff">₹</text></svg>');
-const mf={name:"Kharcho",short_name:"Kharcho",start_url:location.pathname,display:"standalone",background_color:"#0f766e",theme_color:"#0f766e",icons:[{src:icon,sizes:"512x512",type:"image/svg+xml"}]};
+const icon="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#176b45"/><text x="256" y="345" font-family="Arial" font-size="280" font-weight="700" text-anchor="middle" fill="#fff">₹</text></svg>');
+const mf={name:"Kharcho",short_name:"Kharcho",start_url:location.pathname,display:"standalone",background_color:"#f7f3ec",theme_color:"#176b45",icons:[{src:icon,sizes:"512x512",type:"image/svg+xml"}]};
 const ml=document.createElement('link');ml.rel='manifest';ml.href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}));document.head.appendChild(ml);
 
-const cycleStart=()=>{const d=new Date(),c=PROF.cycle_day||1;let s=new Date(d.getFullYear(),d.getMonth(),c);if(d<s)s=new Date(d.getFullYear(),d.getMonth()-1,c);return s.toLocaleDateString('en-CA')};
-const sum=(r,t)=>r.filter(x=>x.type===t).reduce((a,x)=>a+Number(x.amount),0);
+const ICONS={
+  home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>',
+  list:'<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+  wallet:'<path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h13A2.5 2.5 0 0 1 21 7.5v9A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5z"/><path d="M16 12h5v4h-5a2 2 0 0 1 0-4z"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.2-5 6.5-5s5.7 1.6 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.1M18.5 15.4c1.7.7 2.7 2.2 3.1 4.6"/>',
+  settings:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  food:'<path d="M6 2v7M3.5 2v4a2.5 2.5 0 0 0 5 0V2M6 9v13"/><path d="M17 2c-1.8 2-2.5 5-2.5 8 0 2 .8 3 2.5 3v9M17 2v20"/>',
+  travel:'<path d="M5 16 6.5 9.5A2 2 0 0 1 8.5 8h7a2 2 0 0 1 2 1.5L19 16"/><path d="M4 16h16v4h-2.5M4 20h2.5"/><circle cx="7.5" cy="18" r="1.6"/><circle cx="16.5" cy="18" r="1.6"/>',
+  kirana:'<path d="M4 9h16l-1.5 11h-13z"/><path d="M8 9l4-6 4 6M9 13v3M15 13v3"/>',
+  rent:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>',
+  bills:'<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
+  shopping:'<path d="M5 8h14l-1 13H6z"/><path d="M8.5 10V6a3.5 3.5 0 0 1 7 0v4"/>',
+  salary:'<rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/><path d="M6 9.5h.01M18 15.5h.01"/>',
+  other:'<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
+  tag:'<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="8" cy="8" r="1.5"/>',
+  edit:'<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 6.5 3 3"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3M6.5 7l1 14h9l1-14M10 11v6M14 11v6"/>',
+  eye:'<path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  x:'<path d="M5 5l14 14M19 5L5 19"/>',
+  download:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 21h16"/>',
+  send:'<path d="m21 3-9.5 9.5M21 3l-6.8 18-2.7-8.5L3 9.8z"/>'
+};
+const svg=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]||ICONS.tag}</svg>`;
+const catIconName=c=>({Food:'food',Travel:'travel',Kirana:'kirana',Rent:'rent',Bills:'bills',Shopping:'shopping',Salary:'salary',Other:'other'}[c]||'tag');
+const catIcon=c=>`<span class="cat-icon">${svg(catIconName(c))}</span>`;
+
+const cycleStart=()=>{
+  const d=new Date(),c=Math.min(28,Math.max(1,PROF.cycle_day||1));
+  let s=new Date(d.getFullYear(),d.getMonth(),c);
+  if(d<s)s=new Date(d.getFullYear(),d.getMonth()-1,c);
+  return s.toLocaleDateString('en-CA');
+};
+const sum=(rows,type)=>rows.filter(x=>x.type===type).reduce((a,x)=>a+Number(x.amount||0),0);
 const cyc=()=>TX.filter(x=>x.date>=cycleStart());
+function fmtDate(ds){
+  if(!ds)return '';
+  const t=todayStr(),y=new Date();y.setDate(y.getDate()-1);
+  if(ds===t)return 'Aaje';
+  if(ds===y.toLocaleDateString('en-CA'))return 'Kal';
+  const d=new Date(ds+'T00:00:00');
+  return isNaN(d)?ds:d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+}
+function toast(text){
+  const el=$('toast');el.textContent=text;el.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3200);
+}
+function setBusy(btn,busy,text){
+  if(!btn)return;
+  if(busy){btn.dataset.old=btn.innerHTML;btn.disabled=true;btn.textContent=text||'Save thay chhe...'}
+  else{btn.disabled=false;if(btn.dataset.old)btn.innerHTML=btn.dataset.old}
+}
 
 async function init(){
-  const {data:{session}}=await sb.auth.getSession();
-  if(!session){return authView()}
-  U=session.user;await load();
-  sb.channel('tx').on('postgres_changes',{event:'*',schema:'public',table:'transactions'},load).subscribe();
+  const {data:{session},error}=await sb.auth.getSession();
+  if(error||!session)return authView();
+  U=session.user;
+  await load();
+  // Telegram thi aaveli entry website ma refresh karya vagar live dekhay.
+  sb.channel('tx').on('postgres_changes',{event:'*',schema:'public',table:'transactions'},()=>load()).subscribe();
 }
 async function load(){
+  if(!U)return;
   const [t,c,b,p,u,l]=await Promise.all([
     sb.from('transactions').select('*').order('date',{ascending:false}).order('id',{ascending:false}),
-    sb.from('categories').select('*'),sb.from('budgets').select('*'),
+    sb.from('categories').select('*').order('id'),
+    sb.from('budgets').select('*').order('id'),
     sb.from('profiles').select('*').eq('id',U.id).maybeSingle(),
     sb.from('udhar').select('*').order('id',{ascending:false}),
-    sb.from('telegram_links').select('*').maybeSingle()]);
-  TX=t.data||[];CATS=DEF.concat((c.data||[]).map(x=>x.name));BUD=b.data||[];PROF=p.data||{};UD=u.data||[];TL=l.data;render();
+    sb.from('telegram_links').select('*').maybeSingle()
+  ]);
+  TX=t.data||[];CUSTOM=c.data||[];CATS=[...new Set(DEF.concat(CUSTOM.map(x=>x.name)))];
+  BUD=b.data||[];PROF=p.data||{};UD=u.data||[];TL=l.data||null;
+  const firstError=[t,c,b,p,u,l].find(x=>x.error);
+  render();
+  if(firstError)toast('Data load ma problem aavi. Fari try karo.');
 }
+
 function authView(){
-  $('app').innerHTML=`<div class="c p-5 mt-10 space-y-3"><h1 class="text-2xl font-bold">Kharcho ₹</h1><p class="text-sm opacity-70">Tamaro hisab, Telegram ane web ma ek j jagyae.</p>
-  <input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password (min 6)">
-  <div class="flex gap-2"><button class="b flex-1" onclick="auth('in')">Login</button><button class="b flex-1 !bg-slate-600" onclick="auth('up')">Sign up</button></div>
-  <button class="w-full border rounded-lg p-2" onclick="sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}})">Google thi login</button><p id="msg" class="text-sm text-red-500"></p></div>`;
+  const isLogin=authMode==='login';
+  $('app').innerHTML=`<section class="auth">
+    <h1>Kharcho<span class="dot">.</span></h1>
+    <p class="tagline">Tamaro hisab, ek j jagyae</p>
+    <div class="rule"></div>
+    <form onsubmit="event.preventDefault();auth(this.querySelector('button[type=submit]'))">
+      <div class="field"><label for="em">Email</label><input id="em" type="email" autocomplete="email" required placeholder="tamaro@email.com"></div>
+      <div class="field"><label for="pw">Password</label><div class="password-wrap">
+        <input id="pw" type="password" autocomplete="${isLogin?'current-password':'new-password'}" required minlength="6" placeholder="Password">
+        <button class="eye" type="button" aria-label="Password batavo" onclick="togglePw()">${svg('eye')}</button>
+      </div></div>
+      ${isLogin?'<div style="text-align:right"><button class="link-btn" type="button" onclick="forgotPw()">Password bhuliya?</button></div>':''}
+      <div class="auth-actions">
+        <button class="btn block" type="submit">${isLogin?'Login':'Account banavo'}</button>
+        <div class="or">athva</div>
+        <button class="btn secondary block" type="button" onclick="googleLogin()"><span class="google-g">G</span> Google thi login</button>
+      </div>
+      <p id="msg" class="msg" role="alert"></p>
+    </form>
+    <p class="auth-switch">${isLogin?'Navu account joiye chhe?':'Pehlethi account chhe?'}
+      <button class="link-btn" type="button" onclick="authMode='${isLogin?'signup':'login'}';authView()">${isLogin?'Navu account banavo':'Login karo'}</button>
+    </p>
+  </section>`;
+  setTimeout(()=>$('em')?.focus(),50);
 }
-async function auth(k){
-  const a={email:$('em').value,password:$('pw').value};
-  const {error}=k==='in'?await sb.auth.signInWithPassword(a):await sb.auth.signUp(a);
-  if(error)return $('msg').textContent=error.message;
+function togglePw(){const p=$('pw');p.type=p.type==='password'?'text':'password';p.focus()}
+async function auth(btn){
+  const email=$('em').value.trim(),password=$('pw').value,msg=$('msg');
+  msg.className='msg';msg.textContent='';
+  setBusy(btn,true,authMode==='login'?'Login thay chhe...':'Account bane chhe...');
+  const result=authMode==='login'
+    ?await sb.auth.signInWithPassword({email,password})
+    :await sb.auth.signUp({email,password});
+  setBusy(btn,false);
+  if(result.error)return msg.textContent=result.error.message;
+  if(authMode==='signup'&&!result.data.session){
+    msg.className='msg ok';
+    msg.textContent='Account bani gayu. Email ma aavel link thi confirm kari ne login karo.';
+    return;
+  }
   location.reload();
 }
-const logout=async()=>{await sb.auth.signOut();location.reload()};
-const setTab=t=>{tab=t;render()};
-
-function render(){
-  const nav=['home','txns','budget','udhar','settings'].map(t=>`<button onclick="setTab('${t}')" class="flex-1 py-3 text-sm ${tab===t?'font-bold text-teal-600':''}">${{home:'Home',txns:'Entries',budget:'Budget',udhar:'Udhar',settings:'Settings'}[t]}</button>`).join('');
-  $('app').innerHTML=views[tab]()+`<button onclick="openForm()" class="fixed right-4 bottom-20 w-14 h-14 rounded-full b text-3xl shadow-lg" style="margin-bottom:env(safe-area-inset-bottom)">+</button>
-  <div class="fixed bottom-0 left-0 right-0 bg-white dark:bg-slate-800 border-t flex max-w-xl mx-auto" style="padding-bottom:env(safe-area-inset-bottom)">${nav}</div>`;
-  if(tab==='home')charts();
+async function googleLogin(){
+  const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});
+  if(error)$('msg').textContent=error.message;
 }
-const row=x=>`<div class="c p-3 flex justify-between items-center mb-2"><div><div class="font-medium">${x.category} <span class="text-xs opacity-60">${x.mode}</span></div><div class="text-xs opacity-60">${x.date} ${x.note||''}</div></div>
-<div class="text-right"><div class="font-bold ${x.type==='income'?'text-green-600':'text-red-500'}">${x.type==='income'?'+':'-'}${R(x.amount)}</div><button class="text-xs underline mr-2" onclick="openForm(${x.id})">Edit</button><button class="text-xs underline text-red-500" onclick="delTx(${x.id})">Delete</button></div></div>`;
+async function forgotPw(){
+  const email=$('em').value.trim(),msg=$('msg');
+  if(!email)return msg.textContent='Pehla tamaro email lakho.';
+  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+  msg.className=error?'msg':'msg ok';
+  msg.textContent=error?error.message:'Password badalva ni link email ma mokli chhe.';
+}
+const logout=async()=>{await sb.auth.signOut();location.reload()};
+const setTab=t=>{tab=t;render();window.scrollTo({top:0,behavior:'smooth'})};
 
-const views={
-home(){const r=cyc(),i=sum(r,'income'),e=sum(r,'expense');
-  return `<h2 class="text-lg font-bold my-2">Namaste ${PROF.name||''} 👋</h2>
-  <div class="grid grid-cols-3 gap-2 text-center"><div class="c p-2"><div class="text-xs">Income</div><b class="text-green-600">${R(i)}</b></div><div class="c p-2"><div class="text-xs">Expense</div><b class="text-red-500">${R(e)}</b></div><div class="c p-2"><div class="text-xs">Balance</div><b>${R(i-e)}</b></div></div>
-  <div class="c p-3 mt-3"><div class="text-sm font-medium mb-1">Category-wise kharcho</div><canvas id="pie" height="200"></canvas></div>
-  <div class="c p-3 mt-3"><div class="text-sm font-medium mb-1">Chella 6 mahina</div><canvas id="bar" height="180"></canvas></div>
-  <div class="c p-3 mt-3 text-sm">${insight()}</div>
-  <h3 class="font-medium mt-4 mb-2">Recent</h3>${TX.slice(0,5).map(row).join('')||'<p class="opacity-60 text-sm">Haji koi entry nathi. + dabavo.</p>'}`},
-txns(){
-  let r=TX.filter(x=>(!F.cat||x.category===F.cat)&&(!F.mode||x.mode===F.mode)&&(!F.q||(x.note+x.category).toLowerCase().includes(F.q.toLowerCase())));
-  return `<div class="space-y-2 my-2"><input placeholder="Search" value="${F.q}" oninput="F.q=this.value;list()">
-  <div class="flex gap-2"><select onchange="F.cat=this.value;list()"><option value="">Badhi category</option>${CATS.map(c=>`<option ${F.cat===c?'selected':''}>${c}</option>`).join('')}</select><select onchange="F.mode=this.value;list()"><option value="">Badhi mode</option>${MODES.map(c=>`<option ${F.mode===c?'selected':''}>${c}</option>`).join('')}</select></div>
-  <button class="b text-sm" onclick="csv()">CSV download</button></div><div id="list">${r.map(row).join('')||'<p class="text-sm opacity-60">Kai malyu nahi.</p>'}</div>`},
-budget(){const r=cyc().filter(x=>x.type==='expense');
-  const bars=BUD.map(b=>{const s=r.filter(x=>b.category==='ALL'||x.category===b.category).reduce((a,x)=>a+Number(x.amount),0),p=Math.round(s/b.amount*100);
-    return `<div class="c p-3 mb-2"><div class="flex justify-between text-sm"><b>${b.category==='ALL'?'Overall':b.category}</b><span>${R(s)} / ${R(b.amount)} <button class="text-red-500 ml-1" onclick="delBud(${b.id})">✕</button></span></div><div class="h-2 bg-slate-200 rounded mt-2"><div class="h-2 rounded ${p>=100?'bg-red-500':p>=80?'bg-amber-500':'bg-teal-600'}" style="width:${Math.min(p,100)}%"></div></div><div class="text-xs mt-1">${p}% ${p>=100?'🚨 Limit poori':p>=80?'⚠️ 80% cross':''}</div></div>`}).join('');
-  return `<h2 class="font-bold my-2">Monthly Budget</h2>${bars||'<p class="text-sm opacity-60">Budget set nathi.</p>'}
-  <div class="c p-3 mt-3 space-y-2"><select id="bc"><option value="ALL">Overall</option>${CATS.map(c=>`<option>${c}</option>`).join('')}</select><input id="ba" type="number" placeholder="Limit ₹"><button class="b" onclick="saveBud()">Budget save</button></div>`},
-udhar(){const open=UD.filter(x=>!x.settled);
-  const gave=open.filter(x=>x.direction==='gave').reduce((a,x)=>a+Number(x.amount),0),took=open.filter(x=>x.direction==='took').reduce((a,x)=>a+Number(x.amount),0);
-  return `<h2 class="font-bold my-2">Udhar</h2><div class="grid grid-cols-2 gap-2 text-center mb-3"><div class="c p-2 text-xs">Levana<br><b class="text-green-600 text-base">${R(gave)}</b></div><div class="c p-2 text-xs">Devana<br><b class="text-red-500 text-base">${R(took)}</b></div></div>
-  ${open.map(x=>`<div class="c p-3 mb-2 flex justify-between items-center"><div><b>${x.person}</b><div class="text-xs">${x.direction==='gave'?'Me aapya':'Me lidha'} ${x.note||''}</div></div><div><b>${R(x.amount)}</b> <button class="b text-xs ml-2" onclick="settle(${x.id})">Settle</button></div></div>`).join('')||'<p class="text-sm opacity-60">Koi udhar baki nathi.</p>'}
-  <div class="c p-3 mt-3 space-y-2"><input id="up" placeholder="Naam"><input id="ua" type="number" placeholder="Amount ₹"><select id="ud"><option value="gave">Me aapya (levana)</option><option value="took">Me lidha (devana)</option></select><input id="un" placeholder="Note"><button class="b" onclick="addUdhar()">Add</button></div>`},
-settings(){const link=TL&&TL.code?`https://t.me/${BOT}?start=${TL.code}`:'';
-  return `<h2 class="font-bold my-2">Settings</h2><div class="c p-3 space-y-2"><label class="text-sm">Naam</label><input id="pn" value="${PROF.name||''}"><label class="text-sm">Budget cycle date (1-28)</label><input id="pc" type="number" min="1" max="28" value="${PROF.cycle_day||1}"><button class="b" onclick="saveProf()">Save</button></div>
-  <div class="c p-3 mt-3 space-y-2"><b>Telegram</b><p class="text-sm">${TL&&TL.chat_id?'✅ Connected':'Connected nathi'}</p><button class="b" onclick="genCode()">Connect Telegram</button>
-  ${link?`<p class="text-sm">Code: <b>${TL.code}</b></p><a class="underline text-teal-600 break-all" href="${link}" target="_blank">${link}</a>`:''}</div>
-  <div class="c p-3 mt-3 space-y-2"><b>Custom category</b><input id="nc" placeholder="Jem ke Mobile Recharge"><button class="b" onclick="addCat()">Add</button></div>
-  <div class="flex gap-2 mt-3"><button class="b flex-1 !bg-slate-600" onclick="document.documentElement.classList.toggle('dark');try{localStorage.theme=document.documentElement.classList.contains('dark')?'dark':'light'}catch(e){}">Dark/Light</button><button class="b flex-1 !bg-red-600" onclick="logout()">Logout</button></div>
-  <p class="text-xs opacity-60 mt-2">${U.email}</p>`}
-};
-const list=()=>{const t=tab;render();const i=document.querySelector('input[placeholder=Search]');if(i){i.focus();i.setSelectionRange(99,99)}};
+function preserveInputs(){
+  const values={},active=document.activeElement;
+  document.querySelectorAll('#app input[id],#app select[id],#app textarea[id]').forEach(el=>values[el.id]=el.value);
+  return {values,activeId:active&&active.id,selection:active&&typeof active.selectionStart==='number'?active.selectionStart:null};
+}
+function restoreInputs(state){
+  if(!state)return;
+  Object.entries(state.values).forEach(([id,value])=>{const el=$(id);if(el&&document.activeElement!==el)el.value=value});
+  if(state.activeId&&$(state.activeId)){
+    const el=$(state.activeId);el.focus({preventScroll:true});
+    if(state.selection!==null&&el.setSelectionRange)try{el.setSelectionRange(state.selection,state.selection)}catch(e){}
+  }
+}
+function render(){
+  const state=preserveInputs();
+  const navItems=[['home','Home','home'],['txns','Entries','list'],['budget','Budget','wallet'],['udhar','Udhar','users'],['settings','Settings','settings']];
+  const nav=navItems.map(([key,label,icon])=>`<button class="nav-btn ${tab===key?'active':''}" onclick="setTab('${key}')" aria-label="${label}">${svg(icon)}<span>${label}</span></button>`).join('');
+  $('app').innerHTML=views[tab]()+`<button class="fab" onclick="openForm()" aria-label="Navi entry add karo">+</button><nav class="bottom-nav" aria-label="Main">${nav}</nav>`;
+  restoreInputs(state);
+}
+const row=x=>`<div class="row" onclick="if(window.innerWidth<=420)openForm(${x.id})">
+  ${catIcon(x.category)}
+  <div class="row-main">
+    <div class="row-title">${esc(x.note||x.category)}</div>
+    <div class="row-sub">${esc(x.category)} · ${esc(x.mode||'Cash')} · ${fmtDate(x.date)}</div>
+  </div>
+  <div class="row-amount ${x.type==='income'?'green':'red'}">${x.type==='income'?'+':'-'}${R(x.amount)}</div>
+  <div class="row-actions">
+    <button class="icon-btn" onclick="event.stopPropagation();openForm(${x.id})" aria-label="Edit">${svg('edit')}</button>
+    <button class="icon-btn delete" onclick="event.stopPropagation();delTx(${x.id})" aria-label="Delete">${svg('trash')}</button>
+  </div>
+</div>`;
 
 function insight(){
-  const s=new Date(cycleStart()),p=new Date(s);p.setMonth(p.getMonth()-1);
-  const by=(a,b)=>{const o={};TX.filter(x=>x.type==='expense'&&x.date>=a&&x.date<b).forEach(x=>o[x.category]=(o[x.category]||0)+Number(x.amount));return o};
-  const cur=by(s.toLocaleDateString('en-CA'),'9999'),prev=by(p.toLocaleDateString('en-CA'),s.toLocaleDateString('en-CA'));
+  const s=new Date(cycleStart()+'T00:00:00'),p=new Date(s);p.setMonth(p.getMonth()-1);
+  const by=(a,b)=>{const o={};TX.filter(x=>x.type==='expense'&&x.date>=a&&x.date<b).forEach(x=>o[x.category]=(o[x.category]||0)+Number(x.amount||0));return o};
+  const cur=by(s.toLocaleDateString('en-CA'),'9999-12-31'),prev=by(p.toLocaleDateString('en-CA'),s.toLocaleDateString('en-CA'));
   const up=Object.keys(cur).map(k=>[k,cur[k]-(prev[k]||0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1])[0];
-  return up?`💡 <b>${up[0]}</b> ma pachhla mahina karta ${R(up[1])} vadhu kharcho thayo che.`:'💡 Koi category ma kharcho vadhyo nathi.';
+  return up?`<p class="insight"><b>${esc(up[0])}</b> ma pachhla cycle karta ${R(up[1])} vadhu kharcho thayo chhe.</p>`:'';
 }
-function charts(){
-  Object.values(ch).forEach(c=>c.destroy());
-  const by={};cyc().filter(x=>x.type==='expense').forEach(x=>by[x.category]=(by[x.category]||0)+Number(x.amount));
-  if($('pie'))ch.p=new Chart($('pie'),{type:'doughnut',data:{labels:Object.keys(by),datasets:[{data:Object.values(by),backgroundColor:['#0f766e','#f59e0b','#ef4444','#6366f1','#84cc16','#ec4899','#06b6d4','#94a3b8']}]},options:{plugins:{legend:{position:'bottom'}}}});
-  const m={};for(let i=5;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);m[d.toLocaleDateString('en-CA').slice(0,7)]=0}
-  TX.filter(x=>x.type==='expense'&&m[x.date.slice(0,7)]!==undefined).forEach(x=>m[x.date.slice(0,7)]+=Number(x.amount));
-  if($('bar'))ch.b=new Chart($('bar'),{type:'bar',data:{labels:Object.keys(m),datasets:[{label:'Expense ₹',data:Object.values(m),backgroundColor:'#0f766e'}]}});
+function budgetSummary(){
+  const overall=BUD.find(b=>b.category==='ALL');
+  if(!overall)return '';
+  const spent=sum(cyc(),'expense'),pct=overall.amount?Math.round(spent/overall.amount*100):0;
+  return `<div class="budget-line">
+    <div class="toolbar-row"><span>Monthly Budget</span><b class="${pct>=100?'red':''}">${pct}%</b></div>
+    <div class="progress"><i class="${pct>=100?'over':pct>=80?'warn':''}" style="width:${Math.min(pct,100)}%"></i></div>
+    <div class="small muted">${R(spent)} / ${R(overall.amount)} vaprayu</div>
+  </div>`;
 }
+function filteredTx(){
+  const q=F.q.trim().toLowerCase();
+  return TX.filter(x=>(!F.cat||x.category===F.cat)&&(!F.mode||x.mode===F.mode)&&(!q||`${x.note||''} ${x.category} ${x.mode||''}`.toLowerCase().includes(q)));
+}
+function entriesList(){
+  const rows=filteredTx();
+  return rows.length?`<div class="list">${rows.map(row).join('')}</div>`:'<div class="empty">Kai malyu nahi.</div>';
+}
+function updateEntries(){
+  if($('entries-list'))$('entries-list').innerHTML=entriesList();
+  if($('entries-count'))$('entries-count').textContent=`${filteredTx().length} entries`;
+}
+
+const views={
+  home(){
+    const rows=cyc(),income=sum(rows,'income'),expense=sum(rows,'expense');
+    const todayExpense=TX.filter(x=>x.date===todayStr()&&x.type==='expense').reduce((a,x)=>a+Number(x.amount||0),0);
+    const initial=(PROF.name||U.email||'K').trim().charAt(0).toUpperCase();
+    return `<div class="top-row"><div><p class="eyebrow">Namaste</p><h1>${esc(PROF.name||'Mitra')}</h1></div><div class="avatar" aria-hidden="true">${esc(initial)}</div></div>
+    <section class="balance">
+      <div class="balance-label">Balance · ${fmtDate(cycleStart())} thi</div>
+      <div class="balance-amount">${R(income-expense)}</div>
+      <div class="inout">
+        <div><span>Income</span><b class="green">+${R(income)}</b></div>
+        <div><span>Expense</span><b class="red">-${R(expense)}</b></div>
+      </div>
+    </section>
+    <div class="today"><span>Aaj no kharcho</span><b>${R(todayExpense)}</b></div>
+    ${budgetSummary()}
+    ${insight()}
+    <div class="section-head"><h3>Recent</h3><button class="link-btn" onclick="setTab('txns')">Badhu juo</button></div>
+    ${TX.length?`<div class="list">${TX.slice(0,5).map(row).join('')}</div>`:'<div class="empty">Haji koi entry nathi.<br>Niche + dabavi ne pehli entry nakho.</div>'}`;
+  },
+  txns(){
+    return `<h2>Entries</h2>
+    <div class="toolbar">
+      <input id="search" class="search" type="search" placeholder="Search karo" value="${esc(F.q)}" oninput="F.q=this.value;updateEntries()">
+      <div class="filter">
+        <select aria-label="Category filter" onchange="F.cat=this.value;updateEntries()"><option value="">Badhi category</option>${CATS.map(c=>`<option value="${esc(c)}" ${F.cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
+        <select aria-label="Payment mode filter" onchange="F.mode=this.value;updateEntries()"><option value="">Badhi mode</option>${MODES.map(m=>`<option value="${esc(m)}" ${F.mode===m?'selected':''}>${esc(m)}</option>`).join('')}</select>
+      </div>
+      <div class="toolbar-row"><span id="entries-count" class="small muted">${filteredTx().length} entries</span>
+      <button class="link-btn" onclick="csv()">${svg('download')} CSV download</button></div>
+    </div>
+    <div id="entries-list">${entriesList()}</div>`;
+  },
+  budget(){
+    const rows=cyc().filter(x=>x.type==='expense');
+    const bars=BUD.map(b=>{
+      const spent=rows.filter(x=>b.category==='ALL'||x.category===b.category).reduce((a,x)=>a+Number(x.amount||0),0);
+      const pct=b.amount?Math.round(spent/b.amount*100):0;
+      return `<div style="padding:16px 0;border-bottom:1px solid var(--line)">
+        <div class="toolbar-row"><b>${b.category==='ALL'?'Overall':esc(b.category)}</b>
+        <span>${R(spent)} / ${R(b.amount)} <button class="icon-btn delete" style="display:inline-grid;vertical-align:middle" onclick="delBud(${b.id})" aria-label="Budget delete">${svg('trash')}</button></span></div>
+        <div class="progress"><i class="${pct>=100?'over':pct>=80?'warn':''}" style="width:${Math.min(pct,100)}%"></i></div>
+        <div class="small ${pct>=100?'red':'muted'}">${pct}%${pct>=100?' · Limit poori thai gai':pct>=80?' · 80% cross thai gayu':''}</div>
+      </div>`;
+    }).join('');
+    return `<h2>Monthly Budget</h2>
+    ${bars?`<div class="list">${bars}</div>`:'<div class="empty">Budget set nathi.</div>'}
+    <section class="panel"><h3>Budget set karo</h3>
+      <div class="field"><label for="bc">Category</label><select id="bc"><option value="ALL">Overall</option>${CATS.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></div>
+      <div class="field"><label for="ba">Limit</label><input id="ba" type="number" inputmode="decimal" min="1" placeholder="₹"></div>
+      <button class="btn" onclick="saveBud(this)">Budget save karo</button>
+    </section>`;
+  },
+  udhar(){
+    const open=UD.filter(x=>!x.settled);
+    const gave=open.filter(x=>x.direction==='gave').reduce((a,x)=>a+Number(x.amount||0),0);
+    const took=open.filter(x=>x.direction==='took').reduce((a,x)=>a+Number(x.amount||0),0);
+    const list=open.map(x=>`<div class="row">
+      <div class="row-main"><div class="row-title">${esc(x.person)}</div>
+      <div class="row-sub">${x.direction==='gave'?'Me aapya · levana':'Me lidha · devana'}${x.note?' · '+esc(x.note):''}</div></div>
+      <div class="row-amount ${x.direction==='gave'?'green':'red'}">${R(x.amount)}</div>
+      <button class="link-btn" onclick="settle(${x.id},this)">Settle</button>
+    </div>`).join('');
+    return `<h2>Udhar</h2>
+    <div class="summary">
+      <div><span>Levana</span><b class="green">${R(gave)}</b></div>
+      <div><span>Devana</span><b class="red">${R(took)}</b></div>
+    </div>
+    ${list?`<div class="list">${list}</div>`:'<div class="empty">Koi udhar baki nathi.</div>'}
+    <section class="panel"><h3>Navu udhar</h3>
+      <div class="field"><label for="up">Naam</label><input id="up" placeholder="Person nu naam"></div>
+      <div class="two">
+        <div class="field"><label for="ua">Amount</label><input id="ua" type="number" inputmode="decimal" min="1" placeholder="₹"></div>
+        <div class="field"><label for="ud">Type</label><select id="ud"><option value="gave">Me aapya</option><option value="took">Me lidha</option></select></div>
+      </div>
+      <div class="field"><label for="un">Note</label><input id="un" placeholder="Note (optional)"></div>
+      <button class="btn" onclick="addUdhar(this)">Udhar add karo</button>
+    </section>`;
+  },
+  settings(){
+    const connected=!!(TL&&TL.chat_id);
+    const link=TL&&TL.code?`https://t.me/${BOT}?start=${encodeURIComponent(TL.code)}`:'';
+    const customChips=CUSTOM.length?`<div class="chips">${CUSTOM.map(c=>`<span class="chip">${esc(c.name)}<button onclick="delCat(${c.id})" aria-label="${esc(c.name)} delete">×</button></span>`).join('')}</div>`:'<p class="small muted">Haji custom category nathi.</p>';
+    return `<h2>Settings</h2>
+    <section>
+      <div class="field"><label for="pn">Naam</label><input id="pn" value="${esc(PROF.name||'')}" placeholder="Tamaru naam"></div>
+      <div class="field"><label for="pc">Budget cycle date (1-28)</label><input id="pc" type="number" min="1" max="28" value="${PROF.cycle_day||1}"></div>
+      <button class="btn" onclick="saveProf(this)">Save karo</button>
+    </section>
+    <section class="panel"><h3>Telegram</h3>
+      <div class="status"><span class="status-dot ${connected?'on':''}"></span><span>${connected?'Connected chhe. Telegram ni entry website ma live aavse.':'Connected nathi.'}</span></div>
+      <button class="btn secondary" onclick="genCode(this)">${svg('send')} ${connected?'Navo code banavo':'Connect Telegram'}</button>
+      ${link?`<p class="small muted" style="margin-top:18px">Code</p><div class="code">${esc(TL.code)}</div>
+      <p style="margin-top:12px"><a href="${link}" target="_blank" rel="noopener">Telegram ma bot kholo</a></p>`:''}
+    </section>
+    <section class="panel"><h3>Custom category</h3>
+      ${customChips}
+      <div class="field"><label for="nc">Navi category</label><input id="nc" placeholder="Jem ke Mobile Recharge"></div>
+      <button class="btn secondary" onclick="addCat(this)">Category add karo</button>
+    </section>
+    <section class="panel">
+      <div class="two">
+        <button class="btn secondary" onclick="toggleTheme()">${document.documentElement.classList.contains('dark')?'Light mode':'Dark mode'}</button>
+        <button class="btn danger" onclick="logout()">Logout</button>
+      </div>
+      <p class="small muted" style="margin-top:16px">${esc(U.email||'')}</p>
+    </section>`;
+  }
+};
+
 function openForm(id){
-  const x=TX.find(t=>t.id===id)||{type:'expense',date:new Date().toLocaleDateString('en-CA'),mode:'Cash',category:'Food'};
-  const o=(a,v)=>a.map(i=>`<option ${i===v?'selected':''}>${i}</option>`).join('');
-  $('modal').innerHTML=`<div class="c w-full max-w-xl p-4 space-y-2 !rounded-b-none" style="padding-bottom:calc(16px + env(safe-area-inset-bottom))"><b>${id?'Edit':'Navi'} entry</b>
-  <select id="ft"><option value="expense" ${x.type==='expense'?'selected':''}>Expense</option><option value="income" ${x.type==='income'?'selected':''}>Income</option></select>
-  <input id="fa" type="number" inputmode="decimal" placeholder="Amount ₹" value="${x.amount||''}"><select id="fc">${o(CATS,x.category)}</select><select id="fm">${o(MODES,x.mode)}</select>
-  <input id="fd" type="date" value="${x.date}"><input id="fn" placeholder="Note" value="${x.note||''}">
-  <div class="flex gap-2"><button class="b flex-1" onclick="saveTx(${id||0})">Save</button><button class="b flex-1 !bg-slate-500" onclick="closeForm()">Cancel</button></div></div>`;
-  $('modal').classList.replace('hidden','flex');
+  const x=TX.find(t=>t.id===id);
+  form=x?{id:x.id,type:x.type,category:x.category,mode:x.mode||'Cash'}:{id:0,type:'expense',category:'Food',mode:'Cash'};
+  renderForm(x||{date:todayStr(),amount:'',note:''});
+  $('modal').classList.add('open');
+  setTimeout(()=>$('fa')?.focus(),80);
 }
-const closeForm=()=>$('modal').classList.replace('flex','hidden');
-async function saveTx(id){
-  const p={type:$('ft').value,amount:+$('fa').value,category:$('fc').value,mode:$('fm').value,date:$('fd').value,note:$('fn').value,user_id:U.id};
-  if(!p.amount)return alert('Amount nakho');
-  const {error}=id?await sb.from('transactions').update(p).eq('id',id):await sb.from('transactions').insert(p);
-  if(error)return alert(error.message);
-  closeForm();await load();if(p.type==='expense')budgetAlert(p.category);
+function captureForm(){
+  return {amount:$('fa')?.value||'',date:$('fd')?.value||todayStr(),note:$('fn')?.value||''};
+}
+function renderForm(values){
+  const v=values||captureForm();
+  $('modal').innerHTML=`<div class="sheet">
+    <div class="sheet-head"><h2>${form.id?'Entry badlo':'Navi Entry'}</h2>
+    <button class="icon-btn" onclick="closeForm()" aria-label="Bandh karo">${svg('x')}</button></div>
+    <div class="type-tabs">
+      <button class="${form.type==='expense'?'active expense':''}" onclick="setFormType('expense')">Expense</button>
+      <button class="${form.type==='income'?'active income':''}" onclick="setFormType('income')">Income</button>
+    </div>
+    <div class="amount-wrap"><span>₹</span><input id="fa" type="number" inputmode="decimal" min="0" step="any" placeholder="0" value="${esc(v.amount??'')}" aria-label="Amount"></div>
+    <div class="label">Category pasand karo</div>
+    <div class="cat-grid">${CATS.map(c=>`<button class="cat-choice ${form.category===c?'selected':''}" data-cat="${esc(c)}" onclick="setFormCat(this.dataset.cat)">${catIcon(c)}<span>${esc(c)}</span></button>`).join('')}</div>
+    <div class="label">Payment mode</div>
+    <div class="mode-row">${MODES.map(m=>`<button class="mode-btn ${form.mode===m?'selected':''}" data-mode="${esc(m)}" onclick="setFormMode(this.dataset.mode)">${esc(m)}</button>`).join('')}</div>
+    <div class="two">
+      <div class="field"><label for="fd">Date</label><input id="fd" type="date" value="${esc(v.date||todayStr())}"></div>
+      <div class="field"><label for="fn">Note</label><input id="fn" value="${esc(v.note||'')}" placeholder="Note (optional)"></div>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn secondary" onclick="closeForm()">Cancel</button>
+      <button class="btn" onclick="saveTx(this)">Save</button>
+    </div>
+  </div>`;
+}
+const setFormType=t=>{const v=captureForm();form.type=t;if(t==='income'&&form.category==='Food')form.category='Salary';renderForm(v);$('fa')?.focus()};
+const setFormCat=c=>{const v=captureForm();form.category=c;renderForm(v)};
+const setFormMode=m=>{const v=captureForm();form.mode=m;renderForm(v)};
+const closeForm=()=>{$('modal').classList.remove('open');$('modal').innerHTML=''};
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeForm()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeForm()});
+
+async function saveTx(btn){
+  const amount=Number($('fa').value),date=$('fd').value,note=$('fn').value.trim();
+  if(!amount||amount<=0)return toast('Amount nakho.');
+  if(!date)return toast('Date pasand karo.');
+  const payload={type:form.type,amount,category:form.category,mode:form.mode,date,note,user_id:U.id};
+  setBusy(btn,true);
+  const result=form.id
+    ?await sb.from('transactions').update(payload).eq('id',form.id)
+    :await sb.from('transactions').insert(payload);
+  setBusy(btn,false);
+  if(result.error)return toast(result.error.message);
+  closeForm();
+  await load();
+  toast('Entry save thai gai.');
+  if(payload.type==='expense')budgetAlert(payload.category);
 }
 function budgetAlert(cat){
-  const r=cyc().filter(x=>x.type==='expense');
-  BUD.filter(b=>b.category==='ALL'||b.category===cat).forEach(b=>{const s=r.filter(x=>b.category==='ALL'||x.category===b.category).reduce((a,x)=>a+Number(x.amount),0),p=s/b.amount;
-    if(p>=1)alert(`🚨 ${b.category==='ALL'?'Overall':b.category} budget poru thayu!`);else if(p>=.8)alert(`⚠️ ${b.category==='ALL'?'Overall':b.category} budget 80% cross thayu`)});
+  const rows=cyc().filter(x=>x.type==='expense');
+  BUD.filter(b=>b.category==='ALL'||b.category===cat).forEach(b=>{
+    const spent=rows.filter(x=>b.category==='ALL'||x.category===b.category).reduce((a,x)=>a+Number(x.amount||0),0);
+    const pct=b.amount?spent/b.amount:0;
+    if(pct>=1)toast(`${b.category==='ALL'?'Overall':b.category} budget poru thai gayu.`);
+    else if(pct>=.8)toast(`${b.category==='ALL'?'Overall':b.category} budget 80% cross thai gayu.`);
+  });
 }
-async function delTx(id){if(confirm('Delete karvu?')){await sb.from('transactions').delete().eq('id',id);load()}}
-async function saveBud(){const a=+$('ba').value;if(!a)return;await sb.from('budgets').upsert({user_id:U.id,category:$('bc').value,amount:a},{onConflict:'user_id,category'});load()}
-async function delBud(id){await sb.from('budgets').delete().eq('id',id);load()}
-async function addUdhar(){if(!$('up').value||!+$('ua').value)return;await sb.from('udhar').insert({user_id:U.id,person:$('up').value,amount:+$('ua').value,direction:$('ud').value,note:$('un').value});load()}
-async function settle(id){await sb.from('udhar').update({settled:true}).eq('id',id);load()}
-async function saveProf(){await sb.from('profiles').upsert({id:U.id,name:$('pn').value,cycle_day:+$('pc').value||1});load()}
-async function addCat(){const n=$('nc').value.trim();if(!n)return;await sb.from('categories').insert({user_id:U.id,name:n});load()}
-async function genCode(){const code=String(Math.floor(100000+Math.random()*900000));await sb.from('telegram_links').upsert({user_id:U.id,code,chat_id:TL?TL.chat_id:null});load()}
+async function delTx(id){
+  if(!confirm('Aa entry delete karvi chhe?'))return;
+  const {error}=await sb.from('transactions').delete().eq('id',id);
+  if(error)return toast(error.message);
+  await load();toast('Entry delete thai gai.');
+}
+async function saveBud(btn){
+  const amount=Number($('ba').value);
+  if(!amount||amount<=0)return toast('Budget limit nakho.');
+  setBusy(btn,true);
+  const {error}=await sb.from('budgets').upsert({user_id:U.id,category:$('bc').value,amount},{onConflict:'user_id,category'});
+  setBusy(btn,false);
+  if(error)return toast(error.message);
+  await load();toast('Budget save thai gayu.');
+}
+async function delBud(id){
+  if(!confirm('Aa budget delete karvu chhe?'))return;
+  const {error}=await sb.from('budgets').delete().eq('id',id);
+  if(error)return toast(error.message);
+  await load();toast('Budget delete thai gayu.');
+}
+async function addUdhar(btn){
+  const person=$('up').value.trim(),amount=Number($('ua').value);
+  if(!person)return toast('Naam lakho.');
+  if(!amount||amount<=0)return toast('Amount nakho.');
+  setBusy(btn,true);
+  const {error}=await sb.from('udhar').insert({user_id:U.id,person,amount,direction:$('ud').value,note:$('un').value.trim()});
+  setBusy(btn,false);
+  if(error)return toast(error.message);
+  await load();toast('Udhar add thai gayu.');
+}
+async function settle(id,btn){
+  if(!confirm('Aa udhar settle thayu em mark karvu chhe?'))return;
+  setBusy(btn,true,'...');
+  const {error}=await sb.from('udhar').update({settled:true}).eq('id',id);
+  setBusy(btn,false);
+  if(error)return toast(error.message);
+  await load();toast('Udhar settle thai gayu.');
+}
+async function saveProf(btn){
+  const cycle=Math.min(28,Math.max(1,Number($('pc').value)||1));
+  setBusy(btn,true);
+  const {error}=await sb.from('profiles').upsert({id:U.id,name:$('pn').value.trim(),cycle_day:cycle});
+  setBusy(btn,false);
+  if(error)return toast(error.message);
+  await load();toast('Settings save thai gai.');
+}
+async function addCat(btn){
+  const name=$('nc').value.trim();
+  if(!name)return toast('Category nu naam lakho.');
+  if(CATS.some(c=>c.toLowerCase()===name.toLowerCase()))return toast('Aa category pehlethi chhe.');
+  setBusy(btn,true);
+  const {error}=await sb.from('categories').insert({user_id:U.id,name});
+  setBusy(btn,false);
+  if(error)return toast(error.message);
+  await load();toast('Category add thai gai.');
+}
+async function delCat(id){
+  if(!confirm('Aa custom category delete karvi chhe? Juni entries em j rese.'))return;
+  const {error}=await sb.from('categories').delete().eq('id',id);
+  if(error)return toast(error.message);
+  await load();toast('Category delete thai gai.');
+}
+async function genCode(btn){
+  const code=String(Math.floor(100000+Math.random()*900000));
+  setBusy(btn,true,'Code bane chhe...');
+  const {error}=await sb.from('telegram_links').upsert({user_id:U.id,code,chat_id:TL?TL.chat_id:null});
+  setBusy(btn,false);
+  if(error)return toast(error.message);
+  await load();toast('Telegram code bani gayo.');
+}
+function toggleTheme(){
+  const dark=document.documentElement.classList.toggle('dark');
+  try{localStorage.theme=dark?'dark':'light'}catch(e){}
+  render();
+}
 function csv(){
-  const c='date,type,amount,category,mode,note\n'+TX.map(x=>[x.date,x.type,x.amount,x.category,x.mode,'"'+(x.note||'').replace(/"/g,'""')+'"'].join(',')).join('\n');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'}));a.download='kharcho.csv';a.click();
+  const rows=filteredTx();
+  const data='date,type,amount,category,mode,note\n'+rows.map(x=>[x.date,x.type,x.amount,x.category,x.mode,'"'+String(x.note||'').replace(/"/g,'""')+'"'].join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));
+  a.download='kharcho.csv';a.click();URL.revokeObjectURL(a.href);
 }
 init();
 </script>
