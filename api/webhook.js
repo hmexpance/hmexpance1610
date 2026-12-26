@@ -6,7 +6,7 @@ const API = `https://api.telegram.org/bot${TOKEN}/`;
 const tg = (m, b) => fetch(API + m, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
 const R = n => '₹' + Number(n).toLocaleString('en-IN');
 const today = () => new Date(Date.now() + 19800000).toISOString().slice(0, 10);
-const KB = { keyboard: [[{ text: 'Today' }, { text: 'Month' }], [{ text: 'Budget' }, { text: 'Loans' }], [{ text: 'Open Web App', web_app: { url: WEB } }]], resize_keyboard: true };
+const KB = { keyboard: [[{ text: '📅 Today' }, { text: '🗓 Month' }], [{ text: '🎯 Budget' }, { text: '🤝 Loans' }], [{ text: '➕ Add Entry' }, { text: '🌐 Open Web App', web_app: { url: WEB } }]], resize_keyboard: true, is_persistent: true };
 const CATS = {
   Food: ['idli','dosa','uttapam','medu vada','sambar','chaa','chai','tea','coffee','nasto','breakfast','lunch','dinner','khana','food','meal','hotel','restaurant','zomato','swiggy','pizza','burger','sandwich','samosa','vadapav','vada pav','dhokla','khaman','fafda','jalebi','mithai','sweet','ice cream','juice','shake','biryani','paneer tikka','chinese','noodles','momos','paratha','thepla','roti','sabji thali','thali','snacks','biscuit','cake','bakery'],
   Travel: ['petrol','diesel','cng','bus','auto','rickshaw','taxi','cab','uber','ola','train','metro','flight','ticket','toll','parking','travel','journey','vehicle repair','bike repair','car repair','service','tyre','tire','puncture'],
@@ -94,10 +94,26 @@ function parse(t, customCategories = []) {
   return { type, amount, category, mode, note, unknown };
 }
 
+
 const rows = async (uid, from) => (await sb.from('transactions').select('*').eq('user_id', uid).gte('date', from).order('date', { ascending: false }).order('id', { ascending: false })).data || [];
 const sum = (r, t) => r.filter(x => x.type === t).reduce((a, x) => a + Number(x.amount), 0);
 const monthStart = () => today().slice(0, 8) + '01';
 const say = (chat, text, extra = {}) => tg('sendMessage', { chat_id: chat, text, parse_mode: 'HTML', ...extra });
+const esc = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const CAT_EMOJI = { Food:'🍔', Travel:'🚗', Kirana:'🛒', Rent:'🏠', Bills:'💡', Shopping:'🛍️', Salary:'💼', Other:'✨' };
+const catEmoji = c => CAT_EMOJI[c] || '🏷️';
+const modeEmoji = m => ({ UPI:'📱', Cash:'💵', 'Debit Card':'💳', 'Credit Card':'💳', Bank:'🏦' }[m] || '💵');
+const bar = pct => {
+  const filled = Math.max(0, Math.min(10, Math.round(pct / 10)));
+  return '█'.repeat(filled) + '░'.repeat(10 - filled);
+};
+const funLine = tx => {
+  if (tx.type === 'income') return '🎉 Money in. Nice one!';
+  if (tx.category === 'Food') return '😋 Enjoy! Entry saved in seconds.';
+  if (tx.category === 'Travel') return '🛣️ Safe journey! Entry saved.';
+  if (tx.category === 'Shopping') return '🛍️ Shopping recorded. No receipt stress.';
+  return '⚡ Done! Your website is already updated.';
+};
 
 async function alerts(uid, chat, cat, amt) {
   const ex = (await rows(uid, monthStart())).filter(x => x.type === 'expense');
@@ -108,83 +124,210 @@ async function alerts(uid, chat, cat, amt) {
     const lim = Number(x.amount), before = spent - amt;
     for (const p of [1, 0.8]) {
       if (before < lim * p && spent >= lim * p) {
-        await say(chat, `${p === 1 ? '🚨 Budget limit reached' : '⚠️ Budget is over 80% used'}: <b>${x.category === 'ALL' ? 'Overall' : catLabel(x.category)}</b> ${R(spent)} / ${R(lim)}`);
+        await say(chat, `${p === 1 ? '🚨 <b>Budget limit reached</b>' : '⚠️ <b>Budget is over 80% used</b>'}\n${catEmoji(x.category)} ${esc(x.category === 'ALL' ? 'Overall' : catLabel(x.category))}: <b>${R(spent)} / ${R(lim)}</b>\n${bar(Math.round(spent / lim * 100))} ${Math.round(spent / lim * 100)}%`);
         break;
       }
     }
   }
 }
 
+const mainButtons = tx => {
+  const buttons = [
+    [{ text: '↩️ Undo', callback_data: `d|${tx.id}` }, { text: '🏷️ Category', callback_data: `catmenu|${tx.id}` }],
+    [{ text: tx.type === 'income' ? '🔁 Make Expense' : '🔁 Make Income', callback_data: `toggle|${tx.id}` }, { text: `${modeEmoji(tx.mode)} ${tx.mode}`, callback_data: `modmenu|${tx.id}` }],
+    [{ text: '➕ Add Another', callback_data: 'add' }, { text: '📅 Today', callback_data: 'today' }]
+  ];
+  if (WEB) buttons.push([{ text: '🌐 Open Website', url: WEB }]);
+  return buttons;
+};
 const catButtons = id => {
   const names = Object.keys(CATS).filter(c => c !== 'Salary').concat('Other');
-  const rowsArr = [];
-  for (let i = 0; i < names.length; i += 3) rowsArr.push(names.slice(i, i + 3).map(c => ({ text: catLabel(c), callback_data: `c|${id}|${c}` })));
-  return rowsArr;
+  const out = [];
+  for (let i = 0; i < names.length; i += 2) {
+    out.push(names.slice(i, i + 2).map(c => ({ text: `${catEmoji(c)} ${catLabel(c)}`, callback_data: `c|${id}|${c}` })));
+  }
+  out.push([{ text: '↩️ Undo Entry', callback_data: `d|${id}` }]);
+  return out;
 };
+const modeButtons = id => [
+  [{ text: '📱 UPI', callback_data: `m|${id}|UPI` }, { text: '💵 Cash', callback_data: `m|${id}|Cash` }],
+  [{ text: '💳 Debit Card', callback_data: `m|${id}|Debit Card` }, { text: '💳 Credit Card', callback_data: `m|${id}|Credit Card` }],
+  [{ text: '🏦 Bank', callback_data: `m|${id}|Bank` }, { text: '⬅️ Back', callback_data: `main|${id}` }]
+];
+
+async function entryMessage(uid, tx, unknown = false) {
+  const monthRows = await rows(uid, monthStart());
+  const todayRows = monthRows.filter(x => x.date === today());
+  const { data: budgets } = await sb.from('budgets').select('*').eq('user_id', uid);
+  const overall = (budgets || []).find(b => b.category === 'ALL');
+  const monthExpense = sum(monthRows, 'expense');
+  const monthIncome = sum(monthRows, 'income');
+  let budgetLine = '';
+  if (overall && Number(overall.amount) > 0) {
+    const pct = Math.round(monthExpense / Number(overall.amount) * 100);
+    const left = Math.max(Number(overall.amount) - monthExpense, 0);
+    budgetLine = `\n🎯 <b>Budget</b> ${bar(pct)} ${pct}% · ${R(left)} left`;
+  }
+  return `${tx.type === 'income' ? '🎉' : '✅'} <b>${tx.type === 'income' ? 'Income added!' : 'Expense added!'}</b>\n` +
+    `${catEmoji(tx.category)} <b>${R(tx.amount)} · ${esc(catLabel(tx.category))}</b>\n` +
+    `📝 ${esc(tx.note || catLabel(tx.category))} · ${modeEmoji(tx.mode)} ${esc(tx.mode)}\n` +
+    `━━━━━━━━━━━━━━\n` +
+    `📅 <b>Today:</b> 🔴 ${R(sum(todayRows,'expense'))} · 🟢 ${R(sum(todayRows,'income'))}\n` +
+    `🗓 <b>Month balance:</b> ${R(monthIncome - monthExpense)}${budgetLine}\n` +
+    `<i>${funLine(tx)}</i>${unknown ? '\n\n🤔 <b>Which category fits best?</b>' : ''}`;
+}
+
+async function refreshEntryMessage(chat, messageId, uid, tx) {
+  return tg('editMessageText', {
+    chat_id: chat,
+    message_id: messageId,
+    text: await entryMessage(uid, tx),
+    parse_mode: 'HTML',
+    reply_markup: { inline_keyboard: mainButtons(tx) }
+  });
+}
+
+const helpText = () => `👋 <b>Welcome to Kharcho!</b>\n` +
+  `Just type naturally. I will understand the amount, type and category.\n\n` +
+  `🍔 <code>50 idli</code> → Food expense\n` +
+  `🎉 <code>1000 profit</code> → Income\n` +
+  `🚗 <code>500 petrol UPI</code> → Travel expense\n` +
+  `💼 <code>25000 salary bank</code> → Salary income\n` +
+  `🛒 <code>1200 kirana</code> → Groceries\n` +
+  `💡 <code>999 mobile recharge</code> → Bills\n\n` +
+  `✨ Every entry appears on your website instantly.`;
+const addText = () => `➕ <b>Add an entry</b>\nJust send it like this:\n\n` +
+  `🍔 <code>50 idli</code>\n🎉 <code>1000 profit</code>\n🚗 <code>500 petrol UPI</code>\n💼 <code>25000 salary bank</code>\n\n` +
+  `No forms. No dropdowns. Just type and done ⚡`;
+
+async function sendToday(chat, uid) {
+  const r = (await rows(uid, today())).filter(x => x.date === today());
+  const lines = r.slice(0, 10).map(x => `${catEmoji(x.category)} ${x.type === 'income' ? '🟢 +' : '🔴 -'}${R(x.amount)} · ${esc(x.note || catLabel(x.category))}`).join('\n');
+  return say(chat, `📅 <b>Today</b>\n━━━━━━━━━━━━━━\n🔴 Expenses: <b>${R(sum(r,'expense'))}</b>\n🟢 Income: <b>${R(sum(r,'income'))}</b>\n🧾 Entries: <b>${r.length}</b>${lines ? `\n\n${lines}` : '\n\nNo entries yet. Try <code>50 idli</code> 🍔'}`, { reply_markup: KB });
+}
+async function sendMonth(chat, uid) {
+  const r = await rows(uid, monthStart()), by = {};
+  r.filter(x => x.type === 'expense').forEach(x => by[x.category] = (by[x.category] || 0) + Number(x.amount));
+  const totalExpense = sum(r,'expense');
+  const lines = Object.entries(by).sort((a,b) => b[1]-a[1]).map(([k,v]) => {
+    const pct = totalExpense ? Math.round(v / totalExpense * 100) : 0;
+    return `${catEmoji(k)} <b>${esc(catLabel(k))}</b> ${R(v)}\n${bar(pct)} ${pct}%`;
+  }).join('\n');
+  return say(chat, `🗓 <b>This Month</b>\n━━━━━━━━━━━━━━\n🟢 Income: <b>${R(sum(r,'income'))}</b>\n🔴 Expenses: <b>${R(totalExpense)}</b>\n💰 Savings: <b>${R(sum(r,'income')-totalExpense)}</b>${lines ? `\n\n${lines}` : '\n\nNo expenses yet.'}`, { reply_markup: KB });
+}
+async function sendBudget(chat, uid) {
+  const ex = (await rows(uid, monthStart())).filter(x => x.type === 'expense');
+  const { data: b } = await sb.from('budgets').select('*').eq('user_id', uid);
+  if (!b || !b.length) return say(chat, '🎯 <b>No budget yet</b>\nSet one in the Budget tab of the web app.', { reply_markup: KB });
+  const lines = b.map(x => {
+    const spent = ex.filter(e => x.category === 'ALL' || e.category === x.category).reduce((a,e) => a + Number(e.amount), 0);
+    const pct = Number(x.amount) ? Math.round(spent / Number(x.amount) * 100) : 0;
+    return `${x.category === 'ALL' ? '🎯' : catEmoji(x.category)} <b>${esc(x.category === 'ALL' ? 'Overall' : catLabel(x.category))}</b>\n${bar(pct)} ${pct}% · ${R(spent)} / ${R(x.amount)}`;
+  }).join('\n\n');
+  return say(chat, `🎯 <b>Your Budget</b>\n━━━━━━━━━━━━━━\n${lines}`, { reply_markup: KB });
+}
+async function sendLoans(chat, uid) {
+  const { data: d } = await sb.from('udhar').select('*').eq('user_id', uid).eq('settled', false);
+  if (!d || !d.length) return say(chat, '🤝 <b>No pending loans</b> 🎉\nAll clear!', { reply_markup: KB });
+  const gave = d.filter(x => x.direction === 'gave').reduce((a,x) => a + Number(x.amount), 0);
+  const took = d.filter(x => x.direction === 'took').reduce((a,x) => a + Number(x.amount), 0);
+  const lines = d.map(x => `${x.direction === 'gave' ? '🟢 To receive' : '🔴 To pay'} · <b>${esc(x.person)}</b> ${R(x.amount)}`).join('\n');
+  return say(chat, `🤝 <b>Pending Loans</b>\n━━━━━━━━━━━━━━\n🟢 To receive: <b>${R(gave)}</b>\n🔴 To pay: <b>${R(took)}</b>\n\n${lines}`, { reply_markup: KB });
+}
+async function setupBot(chat) {
+  await tg('setMyCommands', { commands: [
+    { command: 'start', description: 'Start Kharcho' },
+    { command: 'help', description: 'How to add entries' },
+    { command: 'today', description: "Today's summary" },
+    { command: 'month', description: 'Monthly summary' },
+    { command: 'budget', description: 'Budget progress' },
+    { command: 'loans', description: 'Pending loans' },
+    { command: 'recent', description: 'Last 5 entries' },
+    { command: 'export', description: 'Export CSV' }
+  ]});
+  if (WEB) await tg('setChatMenuButton', { chat_id: chat, menu_button: { type: 'web_app', text: 'Kharcho', web_app: { url: WEB } } });
+}
 
 async function handle(u) {
   if (u.callback_query) {
     const q = u.callback_query, chat = q.message.chat.id;
     const { data: l } = await sb.from('telegram_links').select('user_id').eq('chat_id', chat).maybeSingle();
-    if (!l) return;
-    const [a, id, cat] = q.data.split('|');
-    if (a === 'd') {
-      await sb.from('transactions').delete().eq('id', id).eq('user_id', l.user_id);
-      await tg('editMessageText', { chat_id: chat, message_id: q.message.message_id, text: '🗑 Deleted.' });
-    } else if (a === 'c') {
-      await sb.from('transactions').update({ category: cat }).eq('id', id).eq('user_id', l.user_id);
-      await tg('editMessageText', { chat_id: chat, message_id: q.message.message_id, text: q.message.text.replace(/\|\s*\S+\s*\|/, `| ${catLabel(cat)} |`) + `\n✏️ Category: ${catLabel(cat)}`, reply_markup: { inline_keyboard: [[{ text: '🗑 Delete', callback_data: `d|${id}` }]] } });
+    if (!l) return tg('answerCallbackQuery', { callback_query_id: q.id, text: 'Please connect your account first.' });
+    const uid = l.user_id;
+    const parts = String(q.data || '').split('|');
+    const action = parts[0], id = parts[1];
+
+    if (action === 'add') await say(chat, addText(), { reply_markup: KB });
+    else if (action === 'today') await sendToday(chat, uid);
+    else if (action === 'month') await sendMonth(chat, uid);
+    else if (action === 'budget') await sendBudget(chat, uid);
+    else if (action === 'loans') await sendLoans(chat, uid);
+    else if (action === 'd') {
+      await sb.from('transactions').delete().eq('id', id).eq('user_id', uid);
+      await tg('editMessageText', { chat_id: chat, message_id: q.message.message_id, text: '↩️ <b>Entry removed.</b>\nNo worries, mistakes happen 🙂', parse_mode: 'HTML' });
+    } else {
+      const { data: tx } = await sb.from('transactions').select('*').eq('id', id).eq('user_id', uid).maybeSingle();
+      if (!tx) {
+        await tg('answerCallbackQuery', { callback_query_id: q.id, text: 'This entry is no longer available.' });
+        return;
+      }
+      if (action === 'catmenu') {
+        await tg('editMessageReplyMarkup', { chat_id: chat, message_id: q.message.message_id, reply_markup: { inline_keyboard: catButtons(id) } });
+      } else if (action === 'modmenu') {
+        await tg('editMessageReplyMarkup', { chat_id: chat, message_id: q.message.message_id, reply_markup: { inline_keyboard: modeButtons(id) } });
+      } else if (action === 'main') {
+        await refreshEntryMessage(chat, q.message.message_id, uid, tx);
+      } else if (action === 'c') {
+        const cat = parts.slice(2).join('|');
+        const { data: updated } = await sb.from('transactions').update({ category: cat }).eq('id', id).eq('user_id', uid).select().single();
+        await refreshEntryMessage(chat, q.message.message_id, uid, updated || { ...tx, category: cat });
+      } else if (action === 'm') {
+        const mode = parts.slice(2).join('|');
+        const { data: updated } = await sb.from('transactions').update({ mode }).eq('id', id).eq('user_id', uid).select().single();
+        await refreshEntryMessage(chat, q.message.message_id, uid, updated || { ...tx, mode });
+      } else if (action === 'toggle') {
+        const type = tx.type === 'income' ? 'expense' : 'income';
+        let category = tx.category;
+        if (type === 'income' && category !== 'Salary') category = 'Other';
+        if (type === 'expense' && category === 'Salary') category = 'Other';
+        const { data: updated } = await sb.from('transactions').update({ type, category }).eq('id', id).eq('user_id', uid).select().single();
+        await refreshEntryMessage(chat, q.message.message_id, uid, updated || { ...tx, type, category });
+      }
     }
     return tg('answerCallbackQuery', { callback_query_id: q.id });
   }
+
   const m = u.message;
   if (!m || !m.text) return;
   const chat = m.chat.id, text = m.text.trim();
 
   if (text.startsWith('/start')) {
+    await setupBot(chat);
     const code = text.split(' ')[1];
     if (code) {
       const { data: l } = await sb.from('telegram_links').select('user_id').eq('code', code).maybeSingle();
-      if (!l) return say(chat, '❌ This code is invalid or expired. Generate a new code in the web app.', { reply_markup: KB });
+      if (!l) return say(chat, '❌ <b>This code is invalid or expired.</b>\nGenerate a new code in the web app.', { reply_markup: KB });
       await sb.from('telegram_links').update({ chat_id: null }).eq('chat_id', chat);
       await sb.from('telegram_links').update({ chat_id: chat, code: null }).eq('user_id', l.user_id);
-      return say(chat, '✅ Telegram connected! Try: <code>50 idli</code> or <code>1000 profit</code>', { reply_markup: KB });
+      return say(chat, `🎉 <b>Telegram connected!</b>\n\n${helpText()}`, { reply_markup: KB });
     }
-    return say(chat, 'Open the web app and connect Telegram from Settings.', { reply_markup: KB });
+    return say(chat, `${helpText()}\n\n🔗 Connect your account from <b>Settings → Telegram</b> in the web app.`, { reply_markup: KB });
   }
 
   const { data: link } = await sb.from('telegram_links').select('user_id').eq('chat_id', chat).maybeSingle();
-  if (!link) return say(chat, 'First connect your account from Settings in the web app.', { reply_markup: KB });
+  if (!link) return say(chat, '🔗 <b>Connect your account first</b>\nOpen the web app → Settings → Telegram.', { reply_markup: KB });
   const uid = link.user_id;
-  const cmd = text.toLowerCase().replace(/^\//, '').split('@')[0];
+  const cmd = text.toLowerCase().replace(/^[^a-z/]+/, '').replace(/^\//, '').split('@')[0].split(' ')[0];
 
-  if (cmd === 'today') {
-    const r = (await rows(uid, today())).filter(x => x.date === today());
-    return say(chat, `📅 <b>Today</b>\nExpenses: ${R(sum(r, 'expense'))}\nIncome: ${R(sum(r, 'income'))}\nEntries: ${r.length}`);
-  }
-  if (cmd === 'month') {
-    const r = await rows(uid, monthStart()), by = {};
-    r.filter(x => x.type === 'expense').forEach(x => by[x.category] = (by[x.category] || 0) + Number(x.amount));
-    const lines = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `• ${catLabel(k)}: ${R(v)}`).join('\n');
-    return say(chat, `🗓 <b>This month</b>\nIncome: ${R(sum(r, 'income'))}\nExpenses: ${R(sum(r, 'expense'))}\nSavings: ${R(sum(r, 'income') - sum(r, 'expense'))}\n\n${lines || 'No expenses yet.'}`);
-  }
+  if (cmd === 'help') return say(chat, helpText(), { reply_markup: KB });
+  if (cmd === 'add') return say(chat, addText(), { reply_markup: KB });
+  if (cmd === 'today') return sendToday(chat, uid);
+  if (cmd === 'month') return sendMonth(chat, uid);
+  if (cmd === 'budget') return sendBudget(chat, uid);
+  if (cmd === 'udhar' || cmd === 'loans') return sendLoans(chat, uid);
   if (cmd === 'recent') {
     const r = (await rows(uid, '2000-01-01')).slice(0, 5);
-    return say(chat, r.length ? '🕘 <b>Last 5 entries</b>\n' + r.map(x => `${x.date} ${x.type === 'income' ? '+' : '-'}${R(x.amount)} ${catLabel(x.category)} (${x.mode})`).join('\n') : 'No entries yet.');
-  }
-  if (cmd === 'budget') {
-    const ex = (await rows(uid, monthStart())).filter(x => x.type === 'expense');
-    const { data: b } = await sb.from('budgets').select('*').eq('user_id', uid);
-    if (!b || !b.length) return say(chat, 'No budget set. Set one in the Budget tab of the web app.');
-    return say(chat, '🎯 <b>Budget</b>\n' + b.map(x => {
-      const s = ex.filter(e => x.category === 'ALL' || e.category === x.category).reduce((a, e) => a + Number(e.amount), 0);
-      return `${x.category === 'ALL' ? 'Overall' : catLabel(x.category)}: ${R(s)} / ${R(x.amount)} (${Math.round(s / x.amount * 100)}%)`;
-    }).join('\n'));
-  }
-  if (cmd === 'udhar' || cmd === 'loans') {
-    const { data: d } = await sb.from('udhar').select('*').eq('user_id', uid).eq('settled', false);
-    if (!d || !d.length) return say(chat, 'No pending loans 🎉');
-    return say(chat, '🤝 <b>Pending loans</b>\n' + d.map(x => `${x.direction === 'gave' ? '➡️ To receive' : '⬅️ To pay'} ${x.person}: ${R(x.amount)}`).join('\n'));
+    return say(chat, r.length ? '🕘 <b>Last 5 entries</b>\n━━━━━━━━━━━━━━\n' + r.map(x => `${catEmoji(x.category)} ${x.type === 'income' ? '🟢 +' : '🔴 -'}${R(x.amount)} · ${esc(x.note || catLabel(x.category))}\n${x.date} · ${esc(x.mode)}`).join('\n') : 'No entries yet. Try <code>50 idli</code> 🍔', { reply_markup: KB });
   }
   if (cmd === 'export') {
     const r = await rows(uid, '2000-01-01');
@@ -197,16 +340,24 @@ async function handle(u) {
 
   const { data: customRows } = await sb.from('categories').select('name').eq('user_id', uid);
   const p = parse(text, (customRows || []).map(x => x.name));
-  if (!p) return say(chat, 'I could not understand that. Try: <code>50 idli</code>, <code>1000 profit</code>, <code>500 petrol UPI</code>, or <code>25000 salary bank</code>', { reply_markup: KB });
-  const unknown = p.unknown;
-  const category = p.category;
-  const { data: tx, error } = await sb.from('transactions').insert({ user_id: uid, type: p.type, amount: p.amount, category, mode: p.mode, note: p.note, date: today() }).select().single();
-  if (error) return say(chat, '❌ Could not save: ' + error.message);
-  const r = (await rows(uid, today())).filter(x => x.date === today());
-  const kb = [[{ text: '🗑 Delete', callback_data: `d|${tx.id}` }]];
-  if (unknown && p.type === 'expense') kb.unshift(...catButtons(tx.id));
-  await say(chat, `✅ ${p.type === 'income' ? 'Income' : 'Expense'} ${R(p.amount)} | ${catLabel(category)} | ${p.mode}\nNote: ${p.note}\nToday's spending: <b>${R(sum(r, 'expense'))}</b>${unknown && p.type === 'expense' ? '\nChoose a category 👇' : ''}`, { reply_markup: { inline_keyboard: kb } });
-  if (p.type === 'expense') await alerts(uid, chat, category, p.amount);
+  if (!p) return say(chat, `🤔 <b>I could not understand that.</b>\n\n${addText()}`, { reply_markup: KB });
+
+  await tg('sendChatAction', { chat_id: chat, action: 'typing' });
+  const { data: tx, error } = await sb.from('transactions')
+    .insert({ user_id: uid, type: p.type, amount: p.amount, category: p.category, mode: p.mode, note: p.note, date: today() })
+    .select().single();
+  if (error) return say(chat, '❌ <b>Could not save:</b> ' + esc(error.message), { reply_markup: KB });
+
+  await tg('setMessageReaction', {
+    chat_id: chat,
+    message_id: m.message_id,
+    reaction: [{ type: 'emoji', emoji: p.type === 'income' ? '🎉' : '👍' }]
+  }).catch(() => {});
+
+  await say(chat, await entryMessage(uid, tx, p.unknown), {
+    reply_markup: { inline_keyboard: p.unknown && p.type === 'expense' ? catButtons(tx.id) : mainButtons(tx) }
+  });
+  if (p.type === 'expense') await alerts(uid, chat, p.category, p.amount);
 }
 
 module.exports = async (req, res) => {
