@@ -456,7 +456,7 @@ async function googleLogin(){
 async function forgotPw(){
   const email=$('em').value.trim(),msg=$('msg');
   if(!email)return msg.textContent='Enter your email first.';
-  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname,captchaToken});
   msg.className=error?'msg':'msg ok';
   msg.textContent=error?error.message:'A password reset link has been sent to your email.';
 }
