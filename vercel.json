@@ -1,1 +1,24 @@
-{ "functions": { "api/webhook.js": { "maxDuration": 10 } } }
+{
+  "functions": {
+    "api/webhook.js": {
+      "maxDuration": 10
+    },
+    "api/notify.js": {
+      "maxDuration": 60
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/notify?slot=morning",
+      "schedule": "30 3 * * *"
+    },
+    {
+      "path": "/api/notify?slot=afternoon",
+      "schedule": "30 8 * * *"
+    },
+    {
+      "path": "/api/notify?slot=evening",
+      "schedule": "30 15 * * *"
+    }
+  ]
+}

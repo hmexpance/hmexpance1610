@@ -6,7 +6,7 @@ const API = `https://api.telegram.org/bot${TOKEN}/`;
 const tg = (m, b) => fetch(API + m, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
 const R = n => '₹' + Number(n).toLocaleString('en-IN');
 const today = () => new Date(Date.now() + 19800000).toISOString().slice(0, 10);
-const KB = { keyboard: [[{ text: '📅 Today' }, { text: '🗓 Month' }], [{ text: '🎯 Budget' }, { text: '🤝 Loans' }], [{ text: '➕ Add Entry' }, { text: '🌐 Open Web App', web_app: { url: WEB } }]], resize_keyboard: true, is_persistent: true };
+const KB = { keyboard: [[{ text: '📅 Today' }, { text: '🗓 Month' }], [{ text: '🎯 Budget' }, { text: '🤝 Loans' }], [{ text: '➕ Add Entry' }, { text: '🔔 Reminders' }], [{ text: '🌐 Open Web App', web_app: { url: WEB } }]], resize_keyboard: true, is_persistent: true };
 const CATS = {
   Food: ['idli','dosa','uttapam','medu vada','sambar','chaa','chai','tea','coffee','nasto','breakfast','lunch','dinner','khana','food','meal','hotel','restaurant','zomato','swiggy','pizza','burger','sandwich','samosa','vadapav','vada pav','dhokla','khaman','fafda','jalebi','mithai','sweet','ice cream','juice','shake','biryani','paneer tikka','chinese','noodles','momos','paratha','thepla','roti','sabji thali','thali','snacks','biscuit','cake','bakery'],
   Travel: ['petrol','diesel','cng','bus','auto','rickshaw','taxi','cab','uber','ola','train','metro','flight','ticket','toll','parking','travel','journey','vehicle repair','bike repair','car repair','service','tyre','tire','puncture'],
@@ -234,6 +234,44 @@ async function sendLoans(chat, uid) {
   const lines = d.map(x => `${x.direction === 'gave' ? '🟢 To receive' : '🔴 To pay'} · <b>${esc(x.person)}</b> ${R(x.amount)}`).join('\n');
   return say(chat, `🤝 <b>Pending Loans</b>\n━━━━━━━━━━━━━━\n🟢 To receive: <b>${R(gave)}</b>\n🔴 To pay: <b>${R(took)}</b>\n\n${lines}`, { reply_markup: KB });
 }
+
+async function sendReminders(chat, uid) {
+  const { data } = await sb.from('notification_settings').select('enabled').eq('user_id', uid).maybeSingle();
+  const enabled = !data || data.enabled !== false;
+  return say(chat,
+    `🔔 <b>Daily Reminders</b>\n━━━━━━━━━━━━━━\n` +
+    `Status: <b>${enabled ? '🟢 ON' : '🔴 OFF'}</b>\n\n` +
+    `☀️ <b>9:00 AM</b> — Morning reminder\n` +
+    `🌤️ <b>2:00 PM</b> — Afternoon check-in\n` +
+    `🌙 <b>9:00 PM</b> — Evening wrap-up\n\n` +
+    `I will remind you to add entries and show today's total.`,
+    { reply_markup: { inline_keyboard: [
+      [{ text: enabled ? '🔕 Turn Off' : '🔔 Turn On', callback_data: enabled ? 'notify_off' : 'notify_on' },
+       { text: '🧪 Send Test', callback_data: 'notify_test' }],
+      [{ text: '➕ Add Entry', callback_data: 'add' }, { text: '📅 Today', callback_data: 'today' }]
+    ] } });
+}
+async function setReminders(chat, uid, enabled) {
+  const { error } = await sb.from('notification_settings').upsert({ user_id: uid, enabled });
+  if (error) {
+    return say(chat, '🔔 <b>Reminders are ON by default.</b>\nThe on/off setting needs the notification database setup, but your 9 AM, 2 PM and 9 PM reminders will still arrive.', { reply_markup: KB });
+  }
+  return say(chat, enabled
+    ? '🔔 <b>Reminders ON!</b>\n☀️ 9:00 AM · 🌤️ 2:00 PM · 🌙 9:00 PM'
+    : '🔕 <b>Reminders OFF.</b>\nYou can turn them on anytime from 🔔 Reminders.', { reply_markup: KB });
+}
+async function sendTestReminder(chat, uid) {
+  const r = (await rows(uid, today())).filter(x => x.date === today());
+  return say(chat,
+    `🧪 <b>Test Reminder</b>\n━━━━━━━━━━━━━━\n` +
+    `This is how your daily reminder will look.\n\n` +
+    `📅 <b>Today:</b> 🔴 ${R(sum(r,'expense'))} · 🟢 ${R(sum(r,'income'))} · 🧾 ${r.length} entries\n\n` +
+    `Just type naturally:\n🍔 <code>50 idli</code>\n🎉 <code>1000 profit</code>`,
+    { reply_markup: { inline_keyboard: [
+      [{ text: '➕ Add Entry', callback_data: 'add' }, { text: '📅 Today', callback_data: 'today' }]
+    ] } });
+}
+
 async function setupBot(chat) {
   await tg('setMyCommands', { commands: [
     { command: 'start', description: 'Start Kharcho' },
@@ -243,7 +281,8 @@ async function setupBot(chat) {
     { command: 'budget', description: 'Budget progress' },
     { command: 'loans', description: 'Pending loans' },
     { command: 'recent', description: 'Last 5 entries' },
-    { command: 'export', description: 'Export CSV' }
+    { command: 'export', description: 'Export CSV' },
+    { command: 'reminders', description: 'Daily reminder settings' }
   ]});
   if (WEB) await tg('setChatMenuButton', { chat_id: chat, menu_button: { type: 'web_app', text: 'Kharcho', web_app: { url: WEB } } });
 }
@@ -258,6 +297,10 @@ async function handle(u) {
     const action = parts[0], id = parts[1];
 
     if (action === 'add') await say(chat, addText(), { reply_markup: KB });
+    else if (action === 'notify_on') await setReminders(chat, uid, true);
+    else if (action === 'notify_off') await setReminders(chat, uid, false);
+    else if (action === 'notify_test') await sendTestReminder(chat, uid);
+    else if (action === 'reminders') await sendReminders(chat, uid);
     else if (action === 'today') await sendToday(chat, uid);
     else if (action === 'month') await sendMonth(chat, uid);
     else if (action === 'budget') await sendBudget(chat, uid);
@@ -320,6 +363,7 @@ async function handle(u) {
   const cmd = text.toLowerCase().replace(/^[^a-z/]+/, '').replace(/^\//, '').split('@')[0].split(' ')[0];
 
   if (cmd === 'help') return say(chat, helpText(), { reply_markup: KB });
+  if (['reminders','reminder','notify','notification','notifications'].includes(cmd)) return sendReminders(chat, uid);
   if (cmd === 'add') return say(chat, addText(), { reply_markup: KB });
   if (cmd === 'today') return sendToday(chat, uid);
   if (cmd === 'month') return sendMonth(chat, uid);

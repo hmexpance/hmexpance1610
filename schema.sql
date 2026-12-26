@@ -19,3 +19,29 @@ begin insert into profiles(id,name) values (new.id, coalesce(new.raw_user_meta_d
 create trigger on_signup after insert on auth.users for each row execute function handle_new_user();
 
 alter publication supabase_realtime add table transactions;
+
+
+-- Daily Telegram reminders (9 AM, 2 PM, 9 PM IST)
+create table if not exists notification_settings(
+  user_id uuid primary key references auth.users on delete cascade,
+  enabled boolean not null default true,
+  timezone text not null default 'Asia/Kolkata',
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+create table if not exists notification_log(
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users on delete cascade,
+  slot text not null check (slot in ('morning','afternoon','evening')),
+  reminder_date date not null,
+  created_at timestamptz default now(),
+  unique(user_id, slot, reminder_date)
+);
+alter table notification_settings enable row level security;
+alter table notification_log enable row level security;
+do $$ begin
+  create policy own on notification_settings for all using (auth.uid()=user_id) with check (auth.uid()=user_id);
+exception when duplicate_object then null; end $$;
+do $$ begin
+  create policy own on notification_log for all using (auth.uid()=user_id) with check (auth.uid()=user_id);
+exception when duplicate_object then null; end $$;
