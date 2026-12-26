@@ -186,6 +186,109 @@ h3{font-size:16px;margin:26px 0 4px}
   .row-actions{display:none}
   .row{cursor:pointer}
 }
+
+/* Premium 1 — Emerald */
+:root{--bg:#f8f2e7;--surface:#fffefa;--ink:#10231c;--muted:#718078;--line:#e9dfcf;--green:#08765a;--green-dark:#054f3d;--green-soft:#e4f2eb;--gold:#c9a24b;--red:#c84b3f;--red-soft:#faece8;--input:#fffefa;--nav:rgba(255,254,250,.94);--shadow:0 16px 42px rgba(73,55,25,.12);--card-shadow:0 8px 28px rgba(73,55,25,.08)}
+html.dark{--bg:#101613;--surface:#1a211d;--ink:#f2f5f1;--muted:#a7b3ab;--line:#2d3831;--green:#2aa37c;--green-dark:#0b6b50;--green-soft:#1d3329;--gold:#d3af5f;--input:#1a211d;--nav:rgba(26,33,29,.94);--shadow:0 16px 42px rgba(0,0,0,.38);--card-shadow:0 8px 28px rgba(0,0,0,.24)}
+body{background:radial-gradient(circle at 88% -8%,rgba(201,162,75,.20),transparent 34%),radial-gradient(circle at -12% 24%,rgba(8,118,90,.13),transparent 32%),var(--bg)}
+#app{width:min(100%,720px);padding:24px 18px 118px}
+h1{color:var(--ink)} h2{font-size:29px}
+.btn{border:0;background:linear-gradient(135deg,#0a8564,#054f3d);border-radius:16px;min-height:52px;box-shadow:0 12px 26px rgba(8,118,90,.24)}
+.btn.secondary{background:var(--surface);border:1px solid var(--line);color:var(--ink);box-shadow:var(--card-shadow)}
+.btn.danger{background:var(--red-soft);border:1px solid transparent;box-shadow:none}
+.field label{margin-bottom:7px}
+.field input,.field select,.field textarea{border:1px solid var(--line);border-radius:14px;padding:13px 14px;background:var(--input);box-shadow:0 3px 12px rgba(73,55,25,.04)}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(8,118,90,.12)}
+.eye{right:8px}
+.auth{min-height:calc(100dvh - 120px);justify-content:flex-start;max-width:480px}
+.auth-hero{margin:-24px -18px 26px;padding:48px 28px 42px;text-align:center;color:#fff;background:radial-gradient(circle at 82% 12%,rgba(201,162,75,.42),transparent 30%),linear-gradient(145deg,#064c3a,#08765a 58%,#0b8a68);border-radius:0 0 42px 42px;box-shadow:0 22px 48px rgba(5,79,61,.25);position:relative;overflow:hidden}
+.auth-hero:after{content:"";position:absolute;inset:auto -70px -110px auto;width:240px;height:240px;border:1px solid rgba(255,255,255,.28);border-radius:50%}
+.auth-logo{width:72px;height:72px;margin:0 auto 18px;background:#fff;color:var(--green-dark);border-radius:22px;display:grid;place-items:center;box-shadow:0 14px 32px rgba(0,0,0,.18)}
+.auth-logo svg{width:38px;height:38px}
+.auth-hero h1{color:#fff;font-family:Georgia,serif;font-size:46px;margin-bottom:8px}
+.auth-hero .tagline{color:rgba(255,255,255,.88)}
+.auth-hero .rule{background:var(--gold);margin:16px auto 0}
+.avatar{background:linear-gradient(145deg,#0a8564,#054f3d);color:#fff;border:0;box-shadow:0 10px 24px rgba(8,118,90,.24)}
+.telegram-pill{border:0;background:#e8f5ef;color:#06684f;border-radius:99px;padding:9px 13px;font-weight:750;display:inline-flex;align-items:center;gap:7px;box-shadow:var(--card-shadow)}
+html.dark .telegram-pill{background:#1d3329;color:#7bd8b4}
+.telegram-pill svg{width:17px;height:17px}
+.live-dot{width:8px;height:8px;border-radius:50%;background:#18b981;box-shadow:0 0 0 4px rgba(24,185,129,.16)}
+.balance{margin-top:20px;padding:24px;border:0;border-radius:28px;color:#fff;background:radial-gradient(circle at 92% 0,rgba(201,162,75,.48),transparent 34%),linear-gradient(145deg,#064c3a,#08765a 62%,#0b8a68);box-shadow:0 22px 48px rgba(5,79,61,.26);position:relative;overflow:hidden}
+.balance-label{color:rgba(255,255,255,.78)}
+.balance-amount{color:#fff;font-size:46px}
+.inout{gap:12px}.inout>div{padding:14px!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:18px;background:rgba(255,255,255,.10);backdrop-filter:blur(8px)}
+.inout span{color:rgba(255,255,255,.72)}.inout b{color:#fff}.inout .green{color:#8ff0c5}.inout .red{color:#ffb4a8}
+.home-grid{display:grid;grid-template-columns:1fr 1.35fr;gap:14px;margin-top:16px}
+.mini-card,.card{background:var(--surface);border:1px solid rgba(233,223,207,.75);border-radius:22px;padding:18px;box-shadow:var(--card-shadow)}
+html.dark .mini-card,html.dark .card{border-color:var(--line)}
+.mini-card .label{margin:0 0 8px}.mini-card b{font-size:22px}
+.budget-line{padding:0}.progress{height:8px;background:#eee6d8}.progress i{background:linear-gradient(90deg,#08765a,#35b98a,#c9a24b)}
+.insight{background:linear-gradient(135deg,#fff8e8,#eef7f1);border:1px solid #eadfbd;border-radius:18px;padding:15px 17px;color:#5f5a4c;margin-top:16px}
+html.dark .insight{background:#263128;border-color:#3a4435;color:#d8dfd5}
+.list{border:0;display:grid;gap:11px;margin-top:10px}
+.row{background:var(--surface);border:1px solid rgba(233,223,207,.75);border-radius:20px;padding:14px 15px;box-shadow:var(--card-shadow)}
+html.dark .row{border-color:var(--line)}
+.cat-icon{border:0;width:46px;height:46px;border-radius:16px}
+.row-actions{display:flex}.icon-btn{width:32px;height:32px}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:20px;padding:30px 18px}
+.toolbar{gap:14px}.search{border-radius:16px;padding:14px 16px;box-shadow:var(--card-shadow)}
+.filter-chips{display:flex;gap:9px;overflow-x:auto;padding:2px 1px 6px;scrollbar-width:none}
+.filter-chips::-webkit-scrollbar{display:none}
+.filter-chip{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:9px 15px;font-weight:650}
+.filter-chip.active{background:linear-gradient(135deg,#0a8564,#054f3d);color:#fff;border-color:transparent;box-shadow:0 8px 20px rgba(8,118,90,.22)}
+.group-title{font-weight:750;margin:22px 2px 2px}
+.panel{background:var(--surface);border:1px solid rgba(233,223,207,.75);border-radius:24px;padding:20px;box-shadow:var(--card-shadow);margin-top:20px}
+html.dark .panel{border-color:var(--line)}
+.budget-hero{display:flex;justify-content:space-between;align-items:center;gap:18px;color:#fff;background:radial-gradient(circle at 92% 0,rgba(201,162,75,.48),transparent 34%),linear-gradient(145deg,#064c3a,#08765a 62%,#0b8a68);border-radius:28px;padding:24px;box-shadow:0 22px 48px rgba(5,79,61,.24);margin-bottom:16px}
+.budget-hero .muted{color:rgba(255,255,255,.76)}
+.ring{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;background:conic-gradient(#7ee2ae calc(var(--pct)*1%),rgba(255,255,255,.18) 0);position:relative}
+.ring:before{content:"";position:absolute;inset:9px;border-radius:50%;background:#075e46}
+.ring b{position:relative;font-size:24px}.ring span{position:relative;display:block;text-align:center;font-size:11px;color:rgba(255,255,255,.75)}
+.budget-row{background:var(--surface);border:1px solid rgba(233,223,207,.75);border-radius:20px;padding:16px;box-shadow:var(--card-shadow)}
+html.dark .budget-row{border-color:var(--line)}
+.summary{border:0;gap:14px;margin:18px 0}
+.summary>div{border:0!important;border-radius:22px;padding:19px;box-shadow:var(--card-shadow)}
+.summary>div:first-child{background:linear-gradient(145deg,#eef8f2,#fffefa)}
+.summary>div:last-child{background:linear-gradient(145deg,#fff1e8,#fffefa)}
+html.dark .summary>div{background:var(--surface)}
+.person-avatar{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;flex:0 0 auto;background:linear-gradient(145deg,#0a8564,#054f3d)}
+.person-avatar.took{background:linear-gradient(145deg,#d6a94f,#a87824)}
+.settle-btn{border:0;background:var(--green-soft);color:var(--green-dark);border-radius:99px;padding:8px 13px;font-weight:750}
+html.dark .settle-btn{color:#7bd8b4}
+.profile-card{display:flex;gap:15px;align-items:center;background:var(--surface);border:1px solid rgba(233,223,207,.75);border-radius:24px;padding:18px;box-shadow:var(--card-shadow)}
+html.dark .profile-card{border-color:var(--line)}
+.menu-card{background:var(--surface);border:1px solid rgba(233,223,207,.75);border-radius:24px;padding:6px 18px;box-shadow:var(--card-shadow);margin-top:16px}
+html.dark .menu-card{border-color:var(--line)}
+.menu-row{width:100%;display:flex;align-items:center;gap:14px;padding:16px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+.menu-row:last-child{border-bottom:0}.menu-row .grow{flex:1}.menu-row .cat-icon{width:42px;height:42px}
+.switch{width:52px;height:30px;border-radius:99px;background:#ddd5c6;position:relative;flex:0 0 auto}
+.switch:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.18);transition:.2s}
+.switch.on{background:var(--green)}.switch.on:after{left:25px}
+.telegram-hero{color:#fff;background:linear-gradient(145deg,#064c3a,#08765a);border-radius:28px;padding:24px;box-shadow:0 22px 48px rgba(5,79,61,.24)}
+.chat-bubble{background:#e9f6ef;border-radius:18px 18px 18px 5px;padding:14px 16px;margin:16px 42px 12px 0}
+html.dark .chat-bubble{background:#1d3329}
+.success-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:17px;box-shadow:var(--card-shadow)}
+.fab{right:max(18px,calc(50% - 342px));bottom:calc(92px + env(safe-area-inset-bottom));background:linear-gradient(145deg,#0a8564,#054f3d);border:3px solid #f3d98b;box-shadow:0 16px 34px rgba(5,79,61,.32)}
+.bottom-nav{width:min(100%,720px);border-radius:24px 24px 0 0;box-shadow:0 -10px 34px rgba(73,55,25,.10);padding-top:9px}
+.nav-btn{border-radius:16px}.nav-btn.active{color:var(--green-dark);background:var(--green-soft)}
+html.dark .nav-btn.active{color:#7bd8b4}.nav-btn.active:before{display:none}
+.sheet{border-radius:30px 30px 0 0;background:linear-gradient(180deg,#fffefa,#fbf6ec)}
+html.dark .sheet{background:var(--surface)}
+.type-tabs{background:#eee7da;border:0;border-radius:16px;padding:4px}
+html.dark .type-tabs{background:#252d28}
+.type-tabs button{border-radius:13px}.type-tabs button.active{background:linear-gradient(135deg,#0a8564,#054f3d);color:#fff;border:0;box-shadow:0 8px 20px rgba(8,118,90,.22)}
+.type-tabs button.active.expense{background:linear-gradient(135deg,#c84b3f,#9f3329)}
+.amount-wrap{background:var(--surface);border:1px solid var(--line);border-radius:22px;margin-top:16px;box-shadow:var(--card-shadow)}
+.amount-wrap input{border:0}
+.cat-choice{background:var(--surface);border:1px solid rgba(233,223,207,.8);border-radius:18px;padding:12px 4px;box-shadow:0 5px 16px rgba(73,55,25,.05)}
+html.dark .cat-choice{border-color:var(--line)}
+.cat-choice.selected{border-color:var(--green);background:#eef8f2;box-shadow:inset 0 0 0 1px var(--green),0 8px 20px rgba(8,118,90,.12)}
+html.dark .cat-choice.selected{background:#1d3329}
+.cat-choice .cat-icon{width:48px;height:48px}
+.mode-btn{background:var(--surface);padding:11px 16px}
+.mode-btn.selected{background:linear-gradient(135deg,#0a8564,#054f3d);color:#fff;border-color:transparent}
+@media(max-width:520px){.home-grid{grid-template-columns:1fr 1.25fr}.row-actions{display:flex}.balance-amount{font-size:40px}.budget-hero{padding:20px}.ring{width:88px;height:88px}}
+
 </style>
 </head>
 <body>
@@ -206,6 +309,7 @@ const todayStr=()=>new Date().toLocaleDateString('en-CA');
 let U=null,TX=[],CATS=DEF,CUSTOM=[],BUD=[],PROF={},UD=[],TL=null,tab='home',authMode='login';
 let F={q:'',cat:'',mode:''};
 let form={id:0,type:'expense',category:'Food',mode:'Cash'};
+let showBudgetForm=false,showUdharForm=false;
 let toastTimer=null;
 
 try{if(localStorage.theme==='dark')document.documentElement.classList.add('dark')}catch(e){}
@@ -240,7 +344,8 @@ const ICONS={
 };
 const svg=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]||ICONS.tag}</svg>`;
 const catIconName=c=>({Food:'food',Travel:'travel',Kirana:'kirana',Rent:'rent',Bills:'bills',Shopping:'shopping',Salary:'salary',Other:'other'}[c]||'tag');
-const catIcon=c=>`<span class="cat-icon">${svg(catIconName(c))}</span>`;
+const CAT_COLORS={Food:['#fff0df','#d97706'],Travel:['#e3efff','#2563eb'],Kirana:['#e2f5e9','#15965f'],Rent:['#efe7ff','#7c3aed'],Bills:['#f0e7ff','#7c3aed'],Shopping:['#ffe7ef','#db2777'],Salary:['#dff6e9','#08765a'],Other:['#eceae5','#6b7280']};
+const catIcon=c=>{const col=CAT_COLORS[c]||['#e4f2eb','#08765a'];return `<span class="cat-icon" style="background:${col[0]};color:${col[1]}">${svg(catIconName(c))}</span>`};
 
 const cycleStart=()=>{
   const d=new Date(),c=Math.min(28,Math.max(1,PROF.cycle_day||1));
@@ -296,9 +401,10 @@ async function load(){
 function authView(){
   const isLogin=authMode==='login';
   $('app').innerHTML=`<section class="auth">
-    <h1>Kharcho<span class="dot">.</span></h1>
+    <div class="auth-hero"><div class="auth-logo">${svg('wallet')}</div>
+    <h1>Kharcho</h1>
     <p class="tagline">Tamaro hisab, ek j jagyae</p>
-    <div class="rule"></div>
+    <div class="rule"></div></div>
     <form onsubmit="event.preventDefault();auth(this.querySelector('button[type=submit]'))">
       <div class="field"><label for="em">Email</label><input id="em" type="email" autocomplete="email" required placeholder="tamaro@email.com"></div>
       <div class="field"><label for="pw">Password</label><div class="password-wrap">
@@ -366,7 +472,7 @@ function restoreInputs(state){
 function render(){
   const state=preserveInputs();
   const navItems=[['home','Home','home'],['txns','Entries','list'],['budget','Budget','wallet'],['udhar','Udhar','users'],['settings','Settings','settings']];
-  const nav=navItems.map(([key,label,icon])=>`<button class="nav-btn ${tab===key?'active':''}" onclick="setTab('${key}')" aria-label="${label}">${svg(icon)}<span>${label}</span></button>`).join('');
+  const nav=navItems.map(([key,label,icon])=>`<button class="nav-btn ${tab===key||(tab==='telegram'&&key==='settings')?'active':''}" onclick="setTab('${key}')" aria-label="${label}">${svg(icon)}<span>${label}</span></button>`).join('');
   $('app').innerHTML=views[tab]()+`<button class="fab" onclick="openForm()" aria-label="Navi entry add karo">+</button><nav class="bottom-nav" aria-label="Main">${nav}</nav>`;
   restoreInputs(state);
 }
@@ -406,7 +512,10 @@ function filteredTx(){
 }
 function entriesList(){
   const rows=filteredTx();
-  return rows.length?`<div class="list">${rows.map(row).join('')}</div>`:'<div class="empty">Kai malyu nahi.</div>';
+  if(!rows.length)return '<div class="empty">Kai malyu nahi.</div>';
+  let last='',html='';
+  rows.forEach(x=>{const label=fmtDate(x.date);if(label!==last){html+=`<div class="group-title">${label}</div>`;last=label}html+=row(x)});
+  return `<div class="list">${html}</div>`;
 }
 function updateEntries(){
   if($('entries-list'))$('entries-list').innerHTML=entriesList();
@@ -418,108 +527,147 @@ const views={
     const rows=cyc(),income=sum(rows,'income'),expense=sum(rows,'expense');
     const todayExpense=TX.filter(x=>x.date===todayStr()&&x.type==='expense').reduce((a,x)=>a+Number(x.amount||0),0);
     const initial=(PROF.name||U.email||'K').trim().charAt(0).toUpperCase();
-    return `<div class="top-row"><div><p class="eyebrow">Namaste</p><h1>${esc(PROF.name||'Mitra')}</h1></div><div class="avatar" aria-hidden="true">${esc(initial)}</div></div>
+    const overall=BUD.find(b=>b.category==='ALL');
+    const pct=overall&&overall.amount?Math.round(expense/overall.amount*100):0;
+    const connected=!!(TL&&TL.chat_id);
+    return `<div class="top-row">
+      <div style="display:flex;gap:13px;align-items:center"><div class="avatar">${esc(initial)}</div>
+      <div><p class="eyebrow">Namaste</p><h1 style="font-size:27px;margin:0">${esc(PROF.name||'Mitra')} 👋</h1></div></div>
+      <button class="telegram-pill" onclick="setTab('telegram')">${svg('send')}<span class="live-dot"></span>${connected?'Telegram Live':'Telegram Connect'}</button>
+    </div>
     <section class="balance">
       <div class="balance-label">Balance · ${fmtDate(cycleStart())} thi</div>
       <div class="balance-amount">${R(income-expense)}</div>
       <div class="inout">
-        <div><span>Income</span><b class="green">+${R(income)}</b></div>
-        <div><span>Expense</span><b class="red">-${R(expense)}</b></div>
+        <div><span>↑ Income</span><b class="green">+${R(income)}</b></div>
+        <div><span>↓ Expense</span><b class="red">-${R(expense)}</b></div>
       </div>
     </section>
-    <div class="today"><span>Aaj no kharcho</span><b>${R(todayExpense)}</b></div>
-    ${budgetSummary()}
+    <div class="home-grid">
+      <div class="mini-card"><div class="label">Aaj no kharcho</div><b>${R(todayExpense)}</b></div>
+      <div class="mini-card"><div class="toolbar-row"><span class="small muted" style="font-weight:700">Monthly Budget</span><b class="green" style="font-size:18px">${overall?pct+'%':'Set nathi'}</b></div>
+      ${overall?`<div class="progress"><i style="width:${Math.min(pct,100)}%"></i></div><div class="small muted">${R(expense)} / ${R(overall.amount)}</div>`:`<button class="link-btn" onclick="setTab('budget')">Budget set karo →</button>`}</div>
+    </div>
     ${insight()}
     <div class="section-head"><h3>Recent</h3><button class="link-btn" onclick="setTab('txns')">Badhu juo</button></div>
     ${TX.length?`<div class="list">${TX.slice(0,5).map(row).join('')}</div>`:'<div class="empty">Haji koi entry nathi.<br>Niche + dabavi ne pehli entry nakho.</div>'}`;
   },
   txns(){
-    return `<h2>Entries</h2>
-    <div class="toolbar">
+    const chips=['',...CATS].map(c=>`<button class="filter-chip ${F.cat===c?'active':''}" data-cat="${esc(c)}" onclick="F.cat=this.dataset.cat;render()">${c||'Badhu'}</button>`).join('');
+    return `<div class="toolbar-row"><h2 style="margin:0">Entries</h2><button class="btn secondary" style="min-height:42px;padding:8px 14px" onclick="csv()">${svg('download')} CSV</button></div>
+    <div class="toolbar" style="margin-top:18px">
       <input id="search" class="search" type="search" placeholder="Search karo" value="${esc(F.q)}" oninput="F.q=this.value;updateEntries()">
-      <div class="filter">
-        <select aria-label="Category filter" onchange="F.cat=this.value;updateEntries()"><option value="">Badhi category</option>${CATS.map(c=>`<option value="${esc(c)}" ${F.cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
-        <select aria-label="Payment mode filter" onchange="F.mode=this.value;updateEntries()"><option value="">Badhi mode</option>${MODES.map(m=>`<option value="${esc(m)}" ${F.mode===m?'selected':''}>${esc(m)}</option>`).join('')}</select>
+      <div class="filter-chips">${chips}</div>
+      <div class="filter" style="grid-template-columns:1fr auto;align-items:center">
+        <select aria-label="Payment mode filter" onchange="F.mode=this.value;updateEntries()"><option value="">Badhi payment mode</option>${MODES.map(m=>`<option value="${esc(m)}" ${F.mode===m?'selected':''}>${esc(m)}</option>`).join('')}</select>
+        <span id="entries-count" class="small muted">${filteredTx().length} entries</span>
       </div>
-      <div class="toolbar-row"><span id="entries-count" class="small muted">${filteredTx().length} entries</span>
-      <button class="link-btn" onclick="csv()">${svg('download')} CSV download</button></div>
     </div>
     <div id="entries-list">${entriesList()}</div>`;
   },
   budget(){
     const rows=cyc().filter(x=>x.type==='expense');
-    const bars=BUD.map(b=>{
-      const spent=rows.filter(x=>b.category==='ALL'||x.category===b.category).reduce((a,x)=>a+Number(x.amount||0),0);
+    const overall=BUD.find(b=>b.category==='ALL');
+    const overallSpent=sum(rows,'expense');
+    const overallPct=overall&&overall.amount?Math.round(overallSpent/overall.amount*100):0;
+    const colors={Food:'#f59e0b',Travel:'#3b82f6',Kirana:'#22a06b',Rent:'#8b5cf6',Bills:'#8b5cf6',Shopping:'#ec4899',Salary:'#08765a',Other:'#94a3b8'};
+    const bars=BUD.filter(b=>b.category!=='ALL').map(b=>{
+      const spent=rows.filter(x=>x.category===b.category).reduce((a,x)=>a+Number(x.amount||0),0);
       const pct=b.amount?Math.round(spent/b.amount*100):0;
-      return `<div style="padding:16px 0;border-bottom:1px solid var(--line)">
-        <div class="toolbar-row"><b>${b.category==='ALL'?'Overall':esc(b.category)}</b>
-        <span>${R(spent)} / ${R(b.amount)} <button class="icon-btn delete" style="display:inline-grid;vertical-align:middle" onclick="delBud(${b.id})" aria-label="Budget delete">${svg('trash')}</button></span></div>
-        <div class="progress"><i class="${pct>=100?'over':pct>=80?'warn':''}" style="width:${Math.min(pct,100)}%"></i></div>
-        <div class="small ${pct>=100?'red':'muted'}">${pct}%${pct>=100?' · Limit poori thai gai':pct>=80?' · 80% cross thai gayu':''}</div>
+      return `<div class="budget-row">
+        <div class="toolbar-row"><div style="display:flex;gap:12px;align-items:center">${catIcon(b.category)}<div><b>${esc(b.category)}</b><div class="small muted">${R(spent)} / ${R(b.amount)}</div></div></div>
+        <span><b style="color:${colors[b.category]||'#08765a'}">${pct}%</b> <button class="icon-btn delete" style="display:inline-grid;vertical-align:middle" onclick="delBud(${b.id})" aria-label="Budget delete">${svg('trash')}</button></span></div>
+        <div class="progress"><i style="width:${Math.min(pct,100)}%;background:${pct>=100?'#c84b3f':colors[b.category]||'#08765a'}"></i></div>
+        ${pct>=80?`<div class="small ${pct>=100?'red':'muted'}">${pct>=100?'Limit poori thai gai':'80% cross thai gayu'}</div>`:''}
       </div>`;
     }).join('');
     return `<h2>Monthly Budget</h2>
-    ${bars?`<div class="list">${bars}</div>`:'<div class="empty">Budget set nathi.</div>'}
-    <section class="panel"><h3>Budget set karo</h3>
+    <section class="budget-hero"><div><div class="muted">Overall</div>
+      <div style="font-size:36px;font-weight:800;letter-spacing:-.03em">${R(overallSpent)}</div>
+      <div class="muted">${overall?'/ '+R(overall.amount)+' · '+R(Math.max(overall.amount-overallSpent,0))+' baki':'Budget set nathi'}</div></div>
+      <div class="ring" style="--pct:${Math.min(overallPct,100)}"><div><b>${overallPct}%</b><span>kharcho</span></div></div>
+    </section>
+    ${bars?`<div class="list">${bars}</div>`:'<div class="empty">Category budget set nathi.</div>'}
+    <button class="btn block" style="margin-top:18px" onclick="showBudgetForm=!showBudgetForm;render()">${showBudgetForm?'Bandh karo':'Budget set karo'}</button>
+    ${showBudgetForm?`<section class="panel"><h3>Budget set karo</h3>
       <div class="field"><label for="bc">Category</label><select id="bc"><option value="ALL">Overall</option>${CATS.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></div>
       <div class="field"><label for="ba">Limit</label><input id="ba" type="number" inputmode="decimal" min="1" placeholder="₹"></div>
-      <button class="btn" onclick="saveBud(this)">Budget save karo</button>
-    </section>`;
+      <button class="btn block" onclick="saveBud(this)">Budget save karo</button>
+    </section>`:''}`;
   },
   udhar(){
     const open=UD.filter(x=>!x.settled);
     const gave=open.filter(x=>x.direction==='gave').reduce((a,x)=>a+Number(x.amount||0),0);
     const took=open.filter(x=>x.direction==='took').reduce((a,x)=>a+Number(x.amount||0),0);
     const list=open.map(x=>`<div class="row">
+      <div class="person-avatar ${x.direction==='took'?'took':''}">${esc((x.person||'?').trim().charAt(0).toUpperCase())}</div>
       <div class="row-main"><div class="row-title">${esc(x.person)}</div>
       <div class="row-sub">${x.direction==='gave'?'Me aapya · levana':'Me lidha · devana'}${x.note?' · '+esc(x.note):''}</div></div>
-      <div class="row-amount ${x.direction==='gave'?'green':'red'}">${R(x.amount)}</div>
-      <button class="link-btn" onclick="settle(${x.id},this)">Settle</button>
+      <div><div class="row-amount">${R(x.amount)}</div><button class="settle-btn" onclick="settle(${x.id},this)">Settle</button></div>
     </div>`).join('');
-    return `<h2>Udhar</h2>
+    return `<h2>Udhar</h2><p class="muted" style="margin-top:-10px">Hisab saaf, rishta khaas</p>
     <div class="summary">
-      <div><span>Levana</span><b class="green">${R(gave)}</b></div>
-      <div><span>Devana</span><b class="red">${R(took)}</b></div>
+      <div><span>↑ Levana</span><b class="green">${R(gave)}</b><div class="small muted">${open.filter(x=>x.direction==='gave').length} log</div></div>
+      <div><span>↓ Devana</span><b class="red">${R(took)}</b><div class="small muted">${open.filter(x=>x.direction==='took').length} log</div></div>
     </div>
+    <div class="section-head"><h3>Recent udhar</h3></div>
     ${list?`<div class="list">${list}</div>`:'<div class="empty">Koi udhar baki nathi.</div>'}
-    <section class="panel"><h3>Navu udhar</h3>
+    <button class="btn block" style="margin-top:18px" onclick="showUdharForm=!showUdharForm;render()">${showUdharForm?'Bandh karo':'+ Navu udhar'}</button>
+    ${showUdharForm?`<section class="panel"><h3>Navu udhar</h3>
       <div class="field"><label for="up">Naam</label><input id="up" placeholder="Person nu naam"></div>
       <div class="two">
         <div class="field"><label for="ua">Amount</label><input id="ua" type="number" inputmode="decimal" min="1" placeholder="₹"></div>
         <div class="field"><label for="ud">Type</label><select id="ud"><option value="gave">Me aapya</option><option value="took">Me lidha</option></select></div>
       </div>
       <div class="field"><label for="un">Note</label><input id="un" placeholder="Note (optional)"></div>
-      <button class="btn" onclick="addUdhar(this)">Udhar add karo</button>
-    </section>`;
+      <button class="btn block" onclick="addUdhar(this)">Udhar add karo</button>
+    </section>`:''}`;
   },
   settings(){
     const connected=!!(TL&&TL.chat_id);
-    const link=TL&&TL.code?`https://t.me/${BOT}?start=${encodeURIComponent(TL.code)}`:'';
+    const initial=(PROF.name||U.email||'K').trim().charAt(0).toUpperCase();
+    const dark=document.documentElement.classList.contains('dark');
     const customChips=CUSTOM.length?`<div class="chips">${CUSTOM.map(c=>`<span class="chip">${esc(c.name)}<button onclick="delCat(${c.id})" aria-label="${esc(c.name)} delete">×</button></span>`).join('')}</div>`:'<p class="small muted">Haji custom category nathi.</p>';
-    return `<h2>Settings</h2>
-    <section>
+    return `<h2>Settings</h2><p class="muted" style="margin-top:-10px">Apni pasand, apna Kharcho</p>
+    <section class="profile-card"><div class="avatar" style="width:56px;height:56px;font-size:22px">${esc(initial)}</div>
+      <div class="row-main"><div class="row-title" style="font-size:19px">${esc(PROF.name||'Mitra')}</div><div class="row-sub">${esc(U.email||'')}</div></div>
+    </section>
+    <section class="panel"><h3>Profile</h3>
       <div class="field"><label for="pn">Naam</label><input id="pn" value="${esc(PROF.name||'')}" placeholder="Tamaru naam"></div>
       <div class="field"><label for="pc">Budget cycle date (1-28)</label><input id="pc" type="number" min="1" max="28" value="${PROF.cycle_day||1}"></div>
       <button class="btn" onclick="saveProf(this)">Save karo</button>
     </section>
-    <section class="panel"><h3>Telegram</h3>
-      <div class="status"><span class="status-dot ${connected?'on':''}"></span><span>${connected?'Connected chhe. Telegram ni entry website ma live aavse.':'Connected nathi.'}</span></div>
-      <button class="btn secondary" onclick="genCode(this)">${svg('send')} ${connected?'Navo code banavo':'Connect Telegram'}</button>
-      ${link?`<p class="small muted" style="margin-top:18px">Code</p><div class="code">${esc(TL.code)}</div>
-      <p style="margin-top:12px"><a href="${link}" target="_blank" rel="noopener">Telegram ma bot kholo</a></p>`:''}
+    <section class="menu-card">
+      <button class="menu-row" onclick="setTab('telegram')"><span class="cat-icon" style="background:#e3f2fd;color:#229ed9">${svg('send')}</span><span class="grow"><b>Telegram</b><div class="small muted">${connected?'Connected · Live entry chalu chhe':'Connect karo'}</div></span><span class="${connected?'green':'muted'}">● ${connected?'Connected':'›'}</span></button>
+      <button class="menu-row" onclick="toggleTheme()"><span class="cat-icon" style="background:#efe7ff;color:#7c3aed">${svg('eye')}</span><span class="grow"><b>Dark Mode</b><div class="small muted">Aankh mate aaramdayak</div></span><span class="switch ${dark?'on':''}"></span></button>
+      <button class="menu-row" onclick="logout()"><span class="cat-icon" style="background:#faece8;color:#c84b3f">${svg('x')}</span><span class="grow"><b class="red">Logout</b></span><span class="muted">›</span></button>
     </section>
-    <section class="panel"><h3>Custom category</h3>
+    <section class="panel"><h3>Custom Category</h3><p class="small muted">Apni category banao</p>
       ${customChips}
       <div class="field"><label for="nc">Navi category</label><input id="nc" placeholder="Jem ke Mobile Recharge"></div>
-      <button class="btn secondary" onclick="addCat(this)">Category add karo</button>
-    </section>
-    <section class="panel">
-      <div class="two">
-        <button class="btn secondary" onclick="toggleTheme()">${document.documentElement.classList.contains('dark')?'Light mode':'Dark mode'}</button>
-        <button class="btn danger" onclick="logout()">Logout</button>
-      </div>
-      <p class="small muted" style="margin-top:16px">${esc(U.email||'')}</p>
+      <button class="btn secondary" onclick="addCat(this)">+ Category add karo</button>
     </section>`;
+  },
+  telegram(){
+    const connected=!!(TL&&TL.chat_id);
+    const link=TL&&TL.code?`https://t.me/${BOT}?start=${encodeURIComponent(TL.code)}`:`https://t.me/${BOT}`;
+    return `<button class="link-btn" onclick="setTab('settings')">← Settings</button>
+    <h2 style="margin-top:8px">Telegram Live</h2><p class="muted" style="margin-top:-10px">Bina app khole entry karo</p>
+    <section class="telegram-hero">
+      <div class="toolbar-row"><div style="display:flex;gap:13px;align-items:center"><span class="cat-icon" style="background:#229ed9;color:#fff;width:52px;height:52px">${svg('send')}</span>
+      <div><b style="font-size:19px">Telegram</b><div style="color:rgba(255,255,255,.78)">@${esc(BOT)}</div></div></div>
+      <span style="background:${connected?'#dff6e9':'#fff3d6'};color:${connected?'#06684f':'#8a6414'};border-radius:99px;padding:8px 12px;font-weight:800">${connected?'✓ Connected':'Connect baki'}</span></div>
+      <p style="margin:20px 0 0;color:rgba(255,255,255,.9)">Telegram ma entry lakho, website ma tarat dekhase.</p>
+    </section>
+    <div class="chat-bubble"><b>150 chaa nasto</b><div class="small muted">Telegram ma aam lakho</div></div>
+    <section class="success-card"><b class="green">✓ Website ma live add thai gayu</b>
+      <div class="row" style="box-shadow:none;margin-top:12px">${catIcon('Food')}<div class="row-main"><div class="row-title">Food</div><div class="row-sub">Telegram thi · Just now</div></div><div class="row-amount red">-₹150</div></div>
+    </section>
+    ${TL&&TL.code?`<section class="panel" style="text-align:center"><div class="small muted">Code</div><div class="code">${esc(TL.code)}</div><p class="small muted">Bot ma /start lakho ane code aapo</p></section>`:''}
+    <div style="display:grid;gap:12px;margin-top:18px">
+      <a class="btn block" href="${link}" target="_blank" rel="noopener">${svg('send')} Telegram bot kholo</a>
+      <button class="btn secondary block" onclick="genCode(this)">${connected?'Navo connect code banavo':'Connect code banavo'}</button>
+    </div>`;
   }
 };
 
@@ -602,7 +750,7 @@ async function saveBud(btn){
   const {error}=await sb.from('budgets').upsert({user_id:U.id,category:$('bc').value,amount},{onConflict:'user_id,category'});
   setBusy(btn,false);
   if(error)return toast(error.message);
-  await load();toast('Budget save thai gayu.');
+  showBudgetForm=false;await load();toast('Budget save thai gayu.');
 }
 async function delBud(id){
   if(!confirm('Aa budget delete karvu chhe?'))return;
@@ -618,7 +766,7 @@ async function addUdhar(btn){
   const {error}=await sb.from('udhar').insert({user_id:U.id,person,amount,direction:$('ud').value,note:$('un').value.trim()});
   setBusy(btn,false);
   if(error)return toast(error.message);
-  await load();toast('Udhar add thai gayu.');
+  showUdharForm=false;await load();toast('Udhar add thai gayu.');
 }
 async function settle(id,btn){
   if(!confirm('Aa udhar settle thayu em mark karvu chhe?'))return;
