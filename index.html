@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kharcho</title>
-<meta name="description" content="Tamaro hisab, Telegram ane web ma ek j jagyae.">
+<meta name="description" content="Your expenses, Telegram and web in one place.">
 <meta name="theme-color" content="#176b45">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -292,7 +292,7 @@ html.dark .cat-choice.selected{background:#1d3329}
 </style>
 </head>
 <body>
-<main id="app"><div class="loading"><div><div class="spinner"></div>Load thay chhe...</div></div></main>
+<main id="app"><div class="loading"><div><div class="spinner"></div>Loading...</div></div></main>
 <div id="modal" role="dialog" aria-modal="true" aria-label="Entry form"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -345,6 +345,7 @@ const ICONS={
 const svg=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]||ICONS.tag}</svg>`;
 const catIconName=c=>({Food:'food',Travel:'travel',Kirana:'kirana',Rent:'rent',Bills:'bills',Shopping:'shopping',Salary:'salary',Other:'other'}[c]||'tag');
 const CAT_COLORS={Food:['#fff0df','#d97706'],Travel:['#e3efff','#2563eb'],Kirana:['#e2f5e9','#15965f'],Rent:['#efe7ff','#7c3aed'],Bills:['#f0e7ff','#7c3aed'],Shopping:['#ffe7ef','#db2777'],Salary:['#dff6e9','#08765a'],Other:['#eceae5','#6b7280']};
+const catLabel=c=>c==='Kirana'?'Groceries':c;
 const catIcon=c=>{const col=CAT_COLORS[c]||['#e4f2eb','#08765a'];return `<span class="cat-icon" style="background:${col[0]};color:${col[1]}">${svg(catIconName(c))}</span>`};
 
 const cycleStart=()=>{
@@ -358,8 +359,8 @@ const cyc=()=>TX.filter(x=>x.date>=cycleStart());
 function fmtDate(ds){
   if(!ds)return '';
   const t=todayStr(),y=new Date();y.setDate(y.getDate()-1);
-  if(ds===t)return 'Aaje';
-  if(ds===y.toLocaleDateString('en-CA'))return 'Kal';
+  if(ds===t)return 'Today';
+  if(ds===y.toLocaleDateString('en-CA'))return 'Yesterday';
   const d=new Date(ds+'T00:00:00');
   return isNaN(d)?ds:d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
 }
@@ -369,7 +370,7 @@ function toast(text){
 }
 function setBusy(btn,busy,text){
   if(!btn)return;
-  if(busy){btn.dataset.old=btn.innerHTML;btn.disabled=true;btn.textContent=text||'Save thay chhe...'}
+  if(busy){btn.dataset.old=btn.innerHTML;btn.disabled=true;btn.textContent=text||'Saving...'}
   else{btn.disabled=false;if(btn.dataset.old)btn.innerHTML=btn.dataset.old}
 }
 
@@ -378,7 +379,7 @@ async function init(){
   if(error||!session)return authView();
   U=session.user;
   await load();
-  // Telegram thi aaveli entry website ma refresh karya vagar live dekhay.
+  // Entries from Telegram appear live on the website without a refresh.
   sb.channel('tx').on('postgres_changes',{event:'*',schema:'public',table:'transactions'},()=>load()).subscribe();
 }
 async function load(){
@@ -395,7 +396,7 @@ async function load(){
   BUD=b.data||[];PROF=p.data||{};UD=u.data||[];TL=l.data||null;
   const firstError=[t,c,b,p,u,l].find(x=>x.error);
   render();
-  if(firstError)toast('Data load ma problem aavi. Fari try karo.');
+  if(firstError)toast('Could not load your data. Please try again.');
 }
 
 function authView(){
@@ -403,24 +404,24 @@ function authView(){
   $('app').innerHTML=`<section class="auth">
     <div class="auth-hero"><div class="auth-logo">${svg('wallet')}</div>
     <h1>Kharcho</h1>
-    <p class="tagline">Tamaro hisab, ek j jagyae</p>
+    <p class="tagline">Your money, in one place</p>
     <div class="rule"></div></div>
     <form onsubmit="event.preventDefault();auth(this.querySelector('button[type=submit]'))">
-      <div class="field"><label for="em">Email</label><input id="em" type="email" autocomplete="email" required placeholder="tamaro@email.com"></div>
+      <div class="field"><label for="em">Email</label><input id="em" type="email" autocomplete="email" required placeholder="you@example.com"></div>
       <div class="field"><label for="pw">Password</label><div class="password-wrap">
         <input id="pw" type="password" autocomplete="${isLogin?'current-password':'new-password'}" required minlength="6" placeholder="Password">
-        <button class="eye" type="button" aria-label="Password batavo" onclick="togglePw()">${svg('eye')}</button>
+        <button class="eye" type="button" aria-label="Show password" onclick="togglePw()">${svg('eye')}</button>
       </div></div>
-      ${isLogin?'<div style="text-align:right"><button class="link-btn" type="button" onclick="forgotPw()">Password bhuliya?</button></div>':''}
+      ${isLogin?'<div style="text-align:right"><button class="link-btn" type="button" onclick="forgotPw()">Forgot password?</button></div>':''}
       <div class="auth-actions">
-        <button class="btn block" type="submit">${isLogin?'Login':'Account banavo'}</button>
-        <div class="or">athva</div>
-        <button class="btn secondary block" type="button" onclick="googleLogin()"><span class="google-g">G</span> Google thi login</button>
+        <button class="btn block" type="submit">${isLogin?'Login':'Create account'}</button>
+        <div class="or">or</div>
+        <button class="btn secondary block" type="button" onclick="googleLogin()"><span class="google-g">G</span> Continue with Google</button>
       </div>
       <p id="msg" class="msg" role="alert"></p>
     </form>
-    <p class="auth-switch">${isLogin?'Navu account joiye chhe?':'Pehlethi account chhe?'}
-      <button class="link-btn" type="button" onclick="authMode='${isLogin?'signup':'login'}';authView()">${isLogin?'Navu account banavo':'Login karo'}</button>
+    <p class="auth-switch">${isLogin?'New to Kharcho?':'Already have an account?'}
+      <button class="link-btn" type="button" onclick="authMode='${isLogin?'signup':'login'}';authView()">${isLogin?'Create account':'Log in'}</button>
     </p>
   </section>`;
   setTimeout(()=>$('em')?.focus(),50);
@@ -429,7 +430,7 @@ function togglePw(){const p=$('pw');p.type=p.type==='password'?'text':'password'
 async function auth(btn){
   const email=$('em').value.trim(),password=$('pw').value,msg=$('msg');
   msg.className='msg';msg.textContent='';
-  setBusy(btn,true,authMode==='login'?'Login thay chhe...':'Account bane chhe...');
+  setBusy(btn,true,authMode==='login'?'Logging in...':'Creating account...');
   const result=authMode==='login'
     ?await sb.auth.signInWithPassword({email,password})
     :await sb.auth.signUp({email,password});
@@ -437,7 +438,7 @@ async function auth(btn){
   if(result.error)return msg.textContent=result.error.message;
   if(authMode==='signup'&&!result.data.session){
     msg.className='msg ok';
-    msg.textContent='Account bani gayu. Email ma aavel link thi confirm kari ne login karo.';
+    msg.textContent='Account created. Please confirm using the link in your email, then log in.';
     return;
   }
   location.reload();
@@ -448,10 +449,10 @@ async function googleLogin(){
 }
 async function forgotPw(){
   const email=$('em').value.trim(),msg=$('msg');
-  if(!email)return msg.textContent='Pehla tamaro email lakho.';
+  if(!email)return msg.textContent='Enter your email first.';
   const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
   msg.className=error?'msg':'msg ok';
-  msg.textContent=error?error.message:'Password badalva ni link email ma mokli chhe.';
+  msg.textContent=error?error.message:'A password reset link has been sent to your email.';
 }
 const logout=async()=>{await sb.auth.signOut();location.reload()};
 const setTab=t=>{tab=t;render();window.scrollTo({top:0,behavior:'smooth'})};
@@ -471,16 +472,16 @@ function restoreInputs(state){
 }
 function render(){
   const state=preserveInputs();
-  const navItems=[['home','Home','home'],['txns','Entries','list'],['budget','Budget','wallet'],['udhar','Udhar','users'],['settings','Settings','settings']];
+  const navItems=[['home','Home','home'],['txns','Entries','list'],['budget','Budget','wallet'],['udhar','Loans','users'],['settings','Settings','settings']];
   const nav=navItems.map(([key,label,icon])=>`<button class="nav-btn ${tab===key||(tab==='telegram'&&key==='settings')?'active':''}" onclick="setTab('${key}')" aria-label="${label}">${svg(icon)}<span>${label}</span></button>`).join('');
-  $('app').innerHTML=views[tab]()+`<button class="fab" onclick="openForm()" aria-label="Navi entry add karo">+</button><nav class="bottom-nav" aria-label="Main">${nav}</nav>`;
+  $('app').innerHTML=views[tab]()+`<button class="fab" onclick="openForm()" aria-label="Add new entry">+</button><nav class="bottom-nav" aria-label="Main">${nav}</nav>`;
   restoreInputs(state);
 }
 const row=x=>`<div class="row" onclick="if(window.innerWidth<=420)openForm(${x.id})">
   ${catIcon(x.category)}
   <div class="row-main">
-    <div class="row-title">${esc(x.note||x.category)}</div>
-    <div class="row-sub">${esc(x.category)} · ${esc(x.mode||'Cash')} · ${fmtDate(x.date)}</div>
+    <div class="row-title">${esc(x.note||catLabel(x.category))}</div>
+    <div class="row-sub">${esc(catLabel(x.category))} · ${esc(x.mode||'Cash')} · ${fmtDate(x.date)}</div>
   </div>
   <div class="row-amount ${x.type==='income'?'green':'red'}">${x.type==='income'?'+':'-'}${R(x.amount)}</div>
   <div class="row-actions">
@@ -494,7 +495,7 @@ function insight(){
   const by=(a,b)=>{const o={};TX.filter(x=>x.type==='expense'&&x.date>=a&&x.date<b).forEach(x=>o[x.category]=(o[x.category]||0)+Number(x.amount||0));return o};
   const cur=by(s.toLocaleDateString('en-CA'),'9999-12-31'),prev=by(p.toLocaleDateString('en-CA'),s.toLocaleDateString('en-CA'));
   const up=Object.keys(cur).map(k=>[k,cur[k]-(prev[k]||0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1])[0];
-  return up?`<p class="insight"><b>${esc(up[0])}</b> ma pachhla cycle karta ${R(up[1])} vadhu kharcho thayo chhe.</p>`:'';
+  return up?`<p class="insight"><b>${esc(catLabel(up[0]))}</b> spending is ${R(up[1])} higher than last cycle.</p>`:'';
 }
 function budgetSummary(){
   const overall=BUD.find(b=>b.category==='ALL');
@@ -503,7 +504,7 @@ function budgetSummary(){
   return `<div class="budget-line">
     <div class="toolbar-row"><span>Monthly Budget</span><b class="${pct>=100?'red':''}">${pct}%</b></div>
     <div class="progress"><i class="${pct>=100?'over':pct>=80?'warn':''}" style="width:${Math.min(pct,100)}%"></i></div>
-    <div class="small muted">${R(spent)} / ${R(overall.amount)} vaprayu</div>
+    <div class="small muted">${R(spent)} / ${R(overall.amount)} used</div>
   </div>`;
 }
 function filteredTx(){
@@ -512,7 +513,7 @@ function filteredTx(){
 }
 function entriesList(){
   const rows=filteredTx();
-  if(!rows.length)return '<div class="empty">Kai malyu nahi.</div>';
+  if(!rows.length)return '<div class="empty">Nothing found.</div>';
   let last='',html='';
   rows.forEach(x=>{const label=fmtDate(x.date);if(label!==last){html+=`<div class="group-title">${label}</div>`;last=label}html+=row(x)});
   return `<div class="list">${html}</div>`;
@@ -532,11 +533,11 @@ const views={
     const connected=!!(TL&&TL.chat_id);
     return `<div class="top-row">
       <div style="display:flex;gap:13px;align-items:center"><div class="avatar">${esc(initial)}</div>
-      <div><p class="eyebrow">Namaste</p><h1 style="font-size:27px;margin:0">${esc(PROF.name||'Mitra')} 👋</h1></div></div>
+      <div><p class="eyebrow">Hello</p><h1 style="font-size:27px;margin:0">${esc(PROF.name||'Friend')} 👋</h1></div></div>
       <button class="telegram-pill" onclick="setTab('telegram')">${svg('send')}<span class="live-dot"></span>${connected?'Telegram Live':'Telegram Connect'}</button>
     </div>
     <section class="balance">
-      <div class="balance-label">Balance · ${fmtDate(cycleStart())} thi</div>
+      <div class="balance-label">Balance · ${fmtDate(cycleStart())} onwards</div>
       <div class="balance-amount">${R(income-expense)}</div>
       <div class="inout">
         <div><span>↑ Income</span><b class="green">+${R(income)}</b></div>
@@ -544,22 +545,22 @@ const views={
       </div>
     </section>
     <div class="home-grid">
-      <div class="mini-card"><div class="label">Aaj no kharcho</div><b>${R(todayExpense)}</b></div>
-      <div class="mini-card"><div class="toolbar-row"><span class="small muted" style="font-weight:700">Monthly Budget</span><b class="green" style="font-size:18px">${overall?pct+'%':'Set nathi'}</b></div>
-      ${overall?`<div class="progress"><i style="width:${Math.min(pct,100)}%"></i></div><div class="small muted">${R(expense)} / ${R(overall.amount)}</div>`:`<button class="link-btn" onclick="setTab('budget')">Budget set karo →</button>`}</div>
+      <div class="mini-card"><div class="label">Today's spending</div><b>${R(todayExpense)}</b></div>
+      <div class="mini-card"><div class="toolbar-row"><span class="small muted" style="font-weight:700">Monthly Budget</span><b class="green" style="font-size:18px">${overall?pct+'%':'Not set'}</b></div>
+      ${overall?`<div class="progress"><i style="width:${Math.min(pct,100)}%"></i></div><div class="small muted">${R(expense)} / ${R(overall.amount)}</div>`:`<button class="link-btn" onclick="setTab('budget')">Set budget →</button>`}</div>
     </div>
     ${insight()}
-    <div class="section-head"><h3>Recent</h3><button class="link-btn" onclick="setTab('txns')">Badhu juo</button></div>
-    ${TX.length?`<div class="list">${TX.slice(0,5).map(row).join('')}</div>`:'<div class="empty">Haji koi entry nathi.<br>Niche + dabavi ne pehli entry nakho.</div>'}`;
+    <div class="section-head"><h3>Recent</h3><button class="link-btn" onclick="setTab('txns')">View all</button></div>
+    ${TX.length?`<div class="list">${TX.slice(0,5).map(row).join('')}</div>`:'<div class="empty">No entries yet.<br>Tap + below to add your first entry.</div>'}`;
   },
   txns(){
-    const chips=['',...CATS].map(c=>`<button class="filter-chip ${F.cat===c?'active':''}" data-cat="${esc(c)}" onclick="F.cat=this.dataset.cat;render()">${c||'Badhu'}</button>`).join('');
+    const chips=['',...CATS].map(c=>`<button class="filter-chip ${F.cat===c?'active':''}" data-cat="${esc(c)}" onclick="F.cat=this.dataset.cat;render()">${c?esc(catLabel(c)):'All'}</button>`).join('');
     return `<div class="toolbar-row"><h2 style="margin:0">Entries</h2><button class="btn secondary" style="min-height:42px;padding:8px 14px" onclick="csv()">${svg('download')} CSV</button></div>
     <div class="toolbar" style="margin-top:18px">
-      <input id="search" class="search" type="search" placeholder="Search karo" value="${esc(F.q)}" oninput="F.q=this.value;updateEntries()">
+      <input id="search" class="search" type="search" placeholder="Search entries" value="${esc(F.q)}" oninput="F.q=this.value;updateEntries()">
       <div class="filter-chips">${chips}</div>
       <div class="filter" style="grid-template-columns:1fr auto;align-items:center">
-        <select aria-label="Payment mode filter" onchange="F.mode=this.value;updateEntries()"><option value="">Badhi payment mode</option>${MODES.map(m=>`<option value="${esc(m)}" ${F.mode===m?'selected':''}>${esc(m)}</option>`).join('')}</select>
+        <select aria-label="Payment mode filter" onchange="F.mode=this.value;updateEntries()"><option value="">All payment modes</option>${MODES.map(m=>`<option value="${esc(m)}" ${F.mode===m?'selected':''}>${esc(m)}</option>`).join('')}</select>
         <span id="entries-count" class="small muted">${filteredTx().length} entries</span>
       </div>
     </div>
@@ -575,24 +576,24 @@ const views={
       const spent=rows.filter(x=>x.category===b.category).reduce((a,x)=>a+Number(x.amount||0),0);
       const pct=b.amount?Math.round(spent/b.amount*100):0;
       return `<div class="budget-row">
-        <div class="toolbar-row"><div style="display:flex;gap:12px;align-items:center">${catIcon(b.category)}<div><b>${esc(b.category)}</b><div class="small muted">${R(spent)} / ${R(b.amount)}</div></div></div>
-        <span><b style="color:${colors[b.category]||'#08765a'}">${pct}%</b> <button class="icon-btn delete" style="display:inline-grid;vertical-align:middle" onclick="delBud(${b.id})" aria-label="Budget delete">${svg('trash')}</button></span></div>
+        <div class="toolbar-row"><div style="display:flex;gap:12px;align-items:center">${catIcon(b.category)}<div><b>${esc(catLabel(b.category))}</b><div class="small muted">${R(spent)} / ${R(b.amount)}</div></div></div>
+        <span><b style="color:${colors[b.category]||'#08765a'}">${pct}%</b> <button class="icon-btn delete" style="display:inline-grid;vertical-align:middle" onclick="delBud(${b.id})" aria-label="Delete budget">${svg('trash')}</button></span></div>
         <div class="progress"><i style="width:${Math.min(pct,100)}%;background:${pct>=100?'#c84b3f':colors[b.category]||'#08765a'}"></i></div>
-        ${pct>=80?`<div class="small ${pct>=100?'red':'muted'}">${pct>=100?'Limit poori thai gai':'80% cross thai gayu'}</div>`:''}
+        ${pct>=80?`<div class="small ${pct>=100?'red':'muted'}">${pct>=100?'Limit reached':'Over 80% used'}</div>`:''}
       </div>`;
     }).join('');
     return `<h2>Monthly Budget</h2>
     <section class="budget-hero"><div><div class="muted">Overall</div>
       <div style="font-size:36px;font-weight:800;letter-spacing:-.03em">${R(overallSpent)}</div>
-      <div class="muted">${overall?'/ '+R(overall.amount)+' · '+R(Math.max(overall.amount-overallSpent,0))+' baki':'Budget set nathi'}</div></div>
-      <div class="ring" style="--pct:${Math.min(overallPct,100)}"><div><b>${overallPct}%</b><span>kharcho</span></div></div>
+      <div class="muted">${overall?'/ '+R(overall.amount)+' · '+R(Math.max(overall.amount-overallSpent,0))+' left':'No budget set'}</div></div>
+      <div class="ring" style="--pct:${Math.min(overallPct,100)}"><div><b>${overallPct}%</b><span>used</span></div></div>
     </section>
-    ${bars?`<div class="list">${bars}</div>`:'<div class="empty">Category budget set nathi.</div>'}
-    <button class="btn block" style="margin-top:18px" onclick="showBudgetForm=!showBudgetForm;render()">${showBudgetForm?'Bandh karo':'Budget set karo'}</button>
-    ${showBudgetForm?`<section class="panel"><h3>Budget set karo</h3>
-      <div class="field"><label for="bc">Category</label><select id="bc"><option value="ALL">Overall</option>${CATS.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></div>
+    ${bars?`<div class="list">${bars}</div>`:'<div class="empty">No category budgets set.</div>'}
+    <button class="btn block" style="margin-top:18px" onclick="showBudgetForm=!showBudgetForm;render()">${showBudgetForm?'Close':'Set budget'}</button>
+    ${showBudgetForm?`<section class="panel"><h3>Set budget</h3>
+      <div class="field"><label for="bc">Category</label><select id="bc"><option value="ALL">Overall</option>${CATS.map(c=>`<option value="${esc(c)}">${esc(catLabel(c))}</option>`).join('')}</select></div>
       <div class="field"><label for="ba">Limit</label><input id="ba" type="number" inputmode="decimal" min="1" placeholder="₹"></div>
-      <button class="btn block" onclick="saveBud(this)">Budget save karo</button>
+      <button class="btn block" onclick="saveBud(this)">Save budget</button>
     </section>`:''}`;
   },
   udhar(){
@@ -602,71 +603,71 @@ const views={
     const list=open.map(x=>`<div class="row">
       <div class="person-avatar ${x.direction==='took'?'took':''}">${esc((x.person||'?').trim().charAt(0).toUpperCase())}</div>
       <div class="row-main"><div class="row-title">${esc(x.person)}</div>
-      <div class="row-sub">${x.direction==='gave'?'Me aapya · levana':'Me lidha · devana'}${x.note?' · '+esc(x.note):''}</div></div>
+      <div class="row-sub">${x.direction==='gave'?'I gave · to receive':'I took · to pay'}${x.note?' · '+esc(x.note):''}</div></div>
       <div><div class="row-amount">${R(x.amount)}</div><button class="settle-btn" onclick="settle(${x.id},this)">Settle</button></div>
     </div>`).join('');
-    return `<h2>Udhar</h2><p class="muted" style="margin-top:-10px">Hisab saaf, rishta khaas</p>
+    return `<h2>Loans</h2><p class="muted" style="margin-top:-10px">Clear records, strong relationships</p>
     <div class="summary">
-      <div><span>↑ Levana</span><b class="green">${R(gave)}</b><div class="small muted">${open.filter(x=>x.direction==='gave').length} log</div></div>
-      <div><span>↓ Devana</span><b class="red">${R(took)}</b><div class="small muted">${open.filter(x=>x.direction==='took').length} log</div></div>
+      <div><span>↑ To receive</span><b class="green">${R(gave)}</b><div class="small muted">${open.filter(x=>x.direction==='gave').length} people</div></div>
+      <div><span>↓ To pay</span><b class="red">${R(took)}</b><div class="small muted">${open.filter(x=>x.direction==='took').length} people</div></div>
     </div>
-    <div class="section-head"><h3>Recent udhar</h3></div>
-    ${list?`<div class="list">${list}</div>`:'<div class="empty">Koi udhar baki nathi.</div>'}
-    <button class="btn block" style="margin-top:18px" onclick="showUdharForm=!showUdharForm;render()">${showUdharForm?'Bandh karo':'+ Navu udhar'}</button>
-    ${showUdharForm?`<section class="panel"><h3>Navu udhar</h3>
-      <div class="field"><label for="up">Naam</label><input id="up" placeholder="Person nu naam"></div>
+    <div class="section-head"><h3>Recent loans</h3></div>
+    ${list?`<div class="list">${list}</div>`:'<div class="empty">No pending loans.</div>'}
+    <button class="btn block" style="margin-top:18px" onclick="showUdharForm=!showUdharForm;render()">${showUdharForm?'Close':'+ New loan'}</button>
+    ${showUdharForm?`<section class="panel"><h3>New loan</h3>
+      <div class="field"><label for="up">Name</label><input id="up" placeholder="Person's name"></div>
       <div class="two">
         <div class="field"><label for="ua">Amount</label><input id="ua" type="number" inputmode="decimal" min="1" placeholder="₹"></div>
-        <div class="field"><label for="ud">Type</label><select id="ud"><option value="gave">Me aapya</option><option value="took">Me lidha</option></select></div>
+        <div class="field"><label for="ud">Type</label><select id="ud"><option value="gave">I gave</option><option value="took">I took</option></select></div>
       </div>
       <div class="field"><label for="un">Note</label><input id="un" placeholder="Note (optional)"></div>
-      <button class="btn block" onclick="addUdhar(this)">Udhar add karo</button>
+      <button class="btn block" onclick="addUdhar(this)">Add loan</button>
     </section>`:''}`;
   },
   settings(){
     const connected=!!(TL&&TL.chat_id);
     const initial=(PROF.name||U.email||'K').trim().charAt(0).toUpperCase();
     const dark=document.documentElement.classList.contains('dark');
-    const customChips=CUSTOM.length?`<div class="chips">${CUSTOM.map(c=>`<span class="chip">${esc(c.name)}<button onclick="delCat(${c.id})" aria-label="${esc(c.name)} delete">×</button></span>`).join('')}</div>`:'<p class="small muted">Haji custom category nathi.</p>';
-    return `<h2>Settings</h2><p class="muted" style="margin-top:-10px">Apni pasand, apna Kharcho</p>
+    const customChips=CUSTOM.length?`<div class="chips">${CUSTOM.map(c=>`<span class="chip">${esc(c.name)}<button onclick="delCat(${c.id})" aria-label="${esc(c.name)} delete">×</button></span>`).join('')}</div>`:'<p class="small muted">No custom categories yet.</p>';
+    return `<h2>Settings</h2><p class="muted" style="margin-top:-10px">Your preferences, your Kharcho</p>
     <section class="profile-card"><div class="avatar" style="width:56px;height:56px;font-size:22px">${esc(initial)}</div>
-      <div class="row-main"><div class="row-title" style="font-size:19px">${esc(PROF.name||'Mitra')}</div><div class="row-sub">${esc(U.email||'')}</div></div>
+      <div class="row-main"><div class="row-title" style="font-size:19px">${esc(PROF.name||'Friend')}</div><div class="row-sub">${esc(U.email||'')}</div></div>
     </section>
     <section class="panel"><h3>Profile</h3>
-      <div class="field"><label for="pn">Naam</label><input id="pn" value="${esc(PROF.name||'')}" placeholder="Tamaru naam"></div>
+      <div class="field"><label for="pn">Name</label><input id="pn" value="${esc(PROF.name||'')}" placeholder="Your name"></div>
       <div class="field"><label for="pc">Budget cycle date (1-28)</label><input id="pc" type="number" min="1" max="28" value="${PROF.cycle_day||1}"></div>
-      <button class="btn" onclick="saveProf(this)">Save karo</button>
+      <button class="btn" onclick="saveProf(this)">Save</button>
     </section>
     <section class="menu-card">
-      <button class="menu-row" onclick="setTab('telegram')"><span class="cat-icon" style="background:#e3f2fd;color:#229ed9">${svg('send')}</span><span class="grow"><b>Telegram</b><div class="small muted">${connected?'Connected · Live entry chalu chhe':'Connect karo'}</div></span><span class="${connected?'green':'muted'}">● ${connected?'Connected':'›'}</span></button>
-      <button class="menu-row" onclick="toggleTheme()"><span class="cat-icon" style="background:#efe7ff;color:#7c3aed">${svg('eye')}</span><span class="grow"><b>Dark Mode</b><div class="small muted">Aankh mate aaramdayak</div></span><span class="switch ${dark?'on':''}"></span></button>
+      <button class="menu-row" onclick="setTab('telegram')"><span class="cat-icon" style="background:#e3f2fd;color:#229ed9">${svg('send')}</span><span class="grow"><b>Telegram</b><div class="small muted">${connected?'Connected · Live entries are on':'Connect'}</div></span><span class="${connected?'green':'muted'}">● ${connected?'Connected':'›'}</span></button>
+      <button class="menu-row" onclick="toggleTheme()"><span class="cat-icon" style="background:#efe7ff;color:#7c3aed">${svg('eye')}</span><span class="grow"><b>Dark Mode</b><div class="small muted">Easy on the eyes</div></span><span class="switch ${dark?'on':''}"></span></button>
       <button class="menu-row" onclick="logout()"><span class="cat-icon" style="background:#faece8;color:#c84b3f">${svg('x')}</span><span class="grow"><b class="red">Logout</b></span><span class="muted">›</span></button>
     </section>
-    <section class="panel"><h3>Custom Category</h3><p class="small muted">Apni category banao</p>
+    <section class="panel"><h3>Custom Category</h3><p class="small muted">Create your own category</p>
       ${customChips}
-      <div class="field"><label for="nc">Navi category</label><input id="nc" placeholder="Jem ke Mobile Recharge"></div>
-      <button class="btn secondary" onclick="addCat(this)">+ Category add karo</button>
+      <div class="field"><label for="nc">New category</label><input id="nc" placeholder="e.g. Mobile Recharge"></div>
+      <button class="btn secondary" onclick="addCat(this)">+ Add category</button>
     </section>`;
   },
   telegram(){
     const connected=!!(TL&&TL.chat_id);
     const link=TL&&TL.code?`https://t.me/${BOT}?start=${encodeURIComponent(TL.code)}`:`https://t.me/${BOT}`;
     return `<button class="link-btn" onclick="setTab('settings')">← Settings</button>
-    <h2 style="margin-top:8px">Telegram Live</h2><p class="muted" style="margin-top:-10px">Bina app khole entry karo</p>
+    <h2 style="margin-top:8px">Telegram Live</h2><p class="muted" style="margin-top:-10px">Add entries without opening the app</p>
     <section class="telegram-hero">
       <div class="toolbar-row"><div style="display:flex;gap:13px;align-items:center"><span class="cat-icon" style="background:#229ed9;color:#fff;width:52px;height:52px">${svg('send')}</span>
       <div><b style="font-size:19px">Telegram</b><div style="color:rgba(255,255,255,.78)">@${esc(BOT)}</div></div></div>
-      <span style="background:${connected?'#dff6e9':'#fff3d6'};color:${connected?'#06684f':'#8a6414'};border-radius:99px;padding:8px 12px;font-weight:800">${connected?'✓ Connected':'Connect baki'}</span></div>
-      <p style="margin:20px 0 0;color:rgba(255,255,255,.9)">Telegram ma entry lakho, website ma tarat dekhase.</p>
+      <span style="background:${connected?'#dff6e9':'#fff3d6'};color:${connected?'#06684f':'#8a6414'};border-radius:99px;padding:8px 12px;font-weight:800">${connected?'✓ Connected':'Not connected'}</span></div>
+      <p style="margin:20px 0 0;color:rgba(255,255,255,.9)">Write an entry in Telegram and see it here instantly.</p>
     </section>
-    <div class="chat-bubble"><b>150 chaa nasto</b><div class="small muted">Telegram ma aam lakho</div></div>
-    <section class="success-card"><b class="green">✓ Website ma live add thai gayu</b>
-      <div class="row" style="box-shadow:none;margin-top:12px">${catIcon('Food')}<div class="row-main"><div class="row-title">Food</div><div class="row-sub">Telegram thi · Just now</div></div><div class="row-amount red">-₹150</div></div>
+    <div class="chat-bubble"><b>150 tea and snacks</b><div class="small muted">Write like this in Telegram</div></div>
+    <section class="success-card"><b class="green">✓ Added live on the website</b>
+      <div class="row" style="box-shadow:none;margin-top:12px">${catIcon('Food')}<div class="row-main"><div class="row-title">Food</div><div class="row-sub">From Telegram · Just now</div></div><div class="row-amount red">-₹150</div></div>
     </section>
-    ${TL&&TL.code?`<section class="panel" style="text-align:center"><div class="small muted">Code</div><div class="code">${esc(TL.code)}</div><p class="small muted">Bot ma /start lakho ane code aapo</p></section>`:''}
+    ${TL&&TL.code?`<section class="panel" style="text-align:center"><div class="small muted">Code</div><div class="code">${esc(TL.code)}</div><p class="small muted">Send /start to the bot and enter this code</p></section>`:''}
     <div style="display:grid;gap:12px;margin-top:18px">
-      <a class="btn block" href="${link}" target="_blank" rel="noopener">${svg('send')} Telegram bot kholo</a>
-      <button class="btn secondary block" onclick="genCode(this)">${connected?'Navo connect code banavo':'Connect code banavo'}</button>
+      <a class="btn block" href="${link}" target="_blank" rel="noopener">${svg('send')} Open Telegram bot</a>
+      <button class="btn secondary block" onclick="genCode(this)">${connected?'Generate new connect code':'Generate connect code'}</button>
     </div>`;
   }
 };
@@ -684,15 +685,15 @@ function captureForm(){
 function renderForm(values){
   const v=values||captureForm();
   $('modal').innerHTML=`<div class="sheet">
-    <div class="sheet-head"><h2>${form.id?'Entry badlo':'Navi Entry'}</h2>
-    <button class="icon-btn" onclick="closeForm()" aria-label="Bandh karo">${svg('x')}</button></div>
+    <div class="sheet-head"><h2>${form.id?'Edit Entry':'New Entry'}</h2>
+    <button class="icon-btn" onclick="closeForm()" aria-label="Close">${svg('x')}</button></div>
     <div class="type-tabs">
       <button class="${form.type==='expense'?'active expense':''}" onclick="setFormType('expense')">Expense</button>
       <button class="${form.type==='income'?'active income':''}" onclick="setFormType('income')">Income</button>
     </div>
     <div class="amount-wrap"><span>₹</span><input id="fa" type="number" inputmode="decimal" min="0" step="any" placeholder="0" value="${esc(v.amount??'')}" aria-label="Amount"></div>
-    <div class="label">Category pasand karo</div>
-    <div class="cat-grid">${CATS.map(c=>`<button class="cat-choice ${form.category===c?'selected':''}" data-cat="${esc(c)}" onclick="setFormCat(this.dataset.cat)">${catIcon(c)}<span>${esc(c)}</span></button>`).join('')}</div>
+    <div class="label">Choose a category</div>
+    <div class="cat-grid">${CATS.map(c=>`<button class="cat-choice ${form.category===c?'selected':''}" data-cat="${esc(c)}" onclick="setFormCat(this.dataset.cat)">${catIcon(c)}<span>${esc(catLabel(c))}</span></button>`).join('')}</div>
     <div class="label">Payment mode</div>
     <div class="mode-row">${MODES.map(m=>`<button class="mode-btn ${form.mode===m?'selected':''}" data-mode="${esc(m)}" onclick="setFormMode(this.dataset.mode)">${esc(m)}</button>`).join('')}</div>
     <div class="two">
@@ -714,8 +715,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeForm()});
 
 async function saveTx(btn){
   const amount=Number($('fa').value),date=$('fd').value,note=$('fn').value.trim();
-  if(!amount||amount<=0)return toast('Amount nakho.');
-  if(!date)return toast('Date pasand karo.');
+  if(!amount||amount<=0)return toast('Enter an amount.');
+  if(!date)return toast('Choose a date.');
   const payload={type:form.type,amount,category:form.category,mode:form.mode,date,note,user_id:U.id};
   setBusy(btn,true);
   const result=form.id
@@ -725,7 +726,7 @@ async function saveTx(btn){
   if(result.error)return toast(result.error.message);
   closeForm();
   await load();
-  toast('Entry save thai gai.');
+  toast('Entry saved.');
   if(payload.type==='expense')budgetAlert(payload.category);
 }
 function budgetAlert(cat){
@@ -733,48 +734,48 @@ function budgetAlert(cat){
   BUD.filter(b=>b.category==='ALL'||b.category===cat).forEach(b=>{
     const spent=rows.filter(x=>b.category==='ALL'||x.category===b.category).reduce((a,x)=>a+Number(x.amount||0),0);
     const pct=b.amount?spent/b.amount:0;
-    if(pct>=1)toast(`${b.category==='ALL'?'Overall':b.category} budget poru thai gayu.`);
-    else if(pct>=.8)toast(`${b.category==='ALL'?'Overall':b.category} budget 80% cross thai gayu.`);
+    if(pct>=1)toast(`${b.category==='ALL'?'Overall':catLabel(b.category)} budget limit reached.`);
+    else if(pct>=.8)toast(`${b.category==='ALL'?'Overall':catLabel(b.category)} budget is over 80% used.`);
   });
 }
 async function delTx(id){
-  if(!confirm('Aa entry delete karvi chhe?'))return;
+  if(!confirm('Delete this entry?'))return;
   const {error}=await sb.from('transactions').delete().eq('id',id);
   if(error)return toast(error.message);
-  await load();toast('Entry delete thai gai.');
+  await load();toast('Entry deleted.');
 }
 async function saveBud(btn){
   const amount=Number($('ba').value);
-  if(!amount||amount<=0)return toast('Budget limit nakho.');
+  if(!amount||amount<=0)return toast('Enter a budget limit.');
   setBusy(btn,true);
   const {error}=await sb.from('budgets').upsert({user_id:U.id,category:$('bc').value,amount},{onConflict:'user_id,category'});
   setBusy(btn,false);
   if(error)return toast(error.message);
-  showBudgetForm=false;await load();toast('Budget save thai gayu.');
+  showBudgetForm=false;await load();toast('Budget saved.');
 }
 async function delBud(id){
-  if(!confirm('Aa budget delete karvu chhe?'))return;
+  if(!confirm('Delete this budget?'))return;
   const {error}=await sb.from('budgets').delete().eq('id',id);
   if(error)return toast(error.message);
-  await load();toast('Budget delete thai gayu.');
+  await load();toast('Budget deleted.');
 }
 async function addUdhar(btn){
   const person=$('up').value.trim(),amount=Number($('ua').value);
-  if(!person)return toast('Naam lakho.');
-  if(!amount||amount<=0)return toast('Amount nakho.');
+  if(!person)return toast('Enter a name.');
+  if(!amount||amount<=0)return toast('Enter an amount.');
   setBusy(btn,true);
   const {error}=await sb.from('udhar').insert({user_id:U.id,person,amount,direction:$('ud').value,note:$('un').value.trim()});
   setBusy(btn,false);
   if(error)return toast(error.message);
-  showUdharForm=false;await load();toast('Udhar add thai gayu.');
+  showUdharForm=false;await load();toast('Loan added.');
 }
 async function settle(id,btn){
-  if(!confirm('Aa udhar settle thayu em mark karvu chhe?'))return;
+  if(!confirm('Mark this loan as settled?'))return;
   setBusy(btn,true,'...');
   const {error}=await sb.from('udhar').update({settled:true}).eq('id',id);
   setBusy(btn,false);
   if(error)return toast(error.message);
-  await load();toast('Udhar settle thai gayu.');
+  await load();toast('Loan settled.');
 }
 async function saveProf(btn){
   const cycle=Math.min(28,Math.max(1,Number($('pc').value)||1));
@@ -782,31 +783,31 @@ async function saveProf(btn){
   const {error}=await sb.from('profiles').upsert({id:U.id,name:$('pn').value.trim(),cycle_day:cycle});
   setBusy(btn,false);
   if(error)return toast(error.message);
-  await load();toast('Settings save thai gai.');
+  await load();toast('Settings saved.');
 }
 async function addCat(btn){
   const name=$('nc').value.trim();
-  if(!name)return toast('Category nu naam lakho.');
-  if(CATS.some(c=>c.toLowerCase()===name.toLowerCase()))return toast('Aa category pehlethi chhe.');
+  if(!name)return toast('Enter a category name.');
+  if(CATS.some(c=>c.toLowerCase()===name.toLowerCase()))return toast('This category already exists.');
   setBusy(btn,true);
   const {error}=await sb.from('categories').insert({user_id:U.id,name});
   setBusy(btn,false);
   if(error)return toast(error.message);
-  await load();toast('Category add thai gai.');
+  await load();toast('Category added.');
 }
 async function delCat(id){
-  if(!confirm('Aa custom category delete karvi chhe? Juni entries em j rese.'))return;
+  if(!confirm('Delete this custom category? Existing entries will stay unchanged.'))return;
   const {error}=await sb.from('categories').delete().eq('id',id);
   if(error)return toast(error.message);
-  await load();toast('Category delete thai gai.');
+  await load();toast('Category deleted.');
 }
 async function genCode(btn){
   const code=String(Math.floor(100000+Math.random()*900000));
-  setBusy(btn,true,'Code bane chhe...');
+  setBusy(btn,true,'Generating code...');
   const {error}=await sb.from('telegram_links').upsert({user_id:U.id,code,chat_id:TL?TL.chat_id:null});
   setBusy(btn,false);
   if(error)return toast(error.message);
-  await load();toast('Telegram code bani gayo.');
+  await load();toast('Telegram code generated.');
 }
 function toggleTheme(){
   const dark=document.documentElement.classList.toggle('dark');
