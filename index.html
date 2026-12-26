@@ -643,6 +643,13 @@ const views={
       <button class="menu-row" onclick="toggleTheme()"><span class="cat-icon" style="background:#efe7ff;color:#7c3aed">${svg('eye')}</span><span class="grow"><b>Dark Mode</b><div class="small muted">Easy on the eyes</div></span><span class="switch ${dark?'on':''}"></span></button>
       <button class="menu-row" onclick="logout()"><span class="cat-icon" style="background:#faece8;color:#c84b3f">${svg('x')}</span><span class="grow"><b class="red">Logout</b></span><span class="muted">›</span></button>
     </section>
+    <section class="menu-card">
+      <button class="menu-row" onclick="downloadData(this)"><span class="cat-icon" style="background:#e8f5ef;color:#06684f">${svg('list')}</span><span class="grow"><b>Download My Data</b><div class="small muted">All your entries, budgets and loans (JSON)</div></span><span class="muted">›</span></button>
+      <a class="menu-row" href="privacy.html" style="text-decoration:none;color:inherit"><span class="cat-icon" style="background:#e3f2fd;color:#229ed9">${svg('eye')}</span><span class="grow"><b>Privacy Policy</b></span><span class="muted">›</span></a>
+      <a class="menu-row" href="terms.html" style="text-decoration:none;color:inherit"><span class="cat-icon" style="background:#fff3d6;color:#8a6414">${svg('bills')}</span><span class="grow"><b>Terms</b></span><span class="muted">›</span></a>
+      <a class="menu-row" href="support.html" style="text-decoration:none;color:inherit"><span class="cat-icon" style="background:#efe7ff;color:#7c3aed">${svg('users')}</span><span class="grow"><b>Support</b></span><span class="muted">›</span></a>
+      <button class="menu-row" onclick="deleteAccount(this)"><span class="cat-icon" style="background:#faece8;color:#c84b3f">${svg('trash')}</span><span class="grow"><b class="red">Delete Account</b><div class="small muted">Permanently delete account and all data</div></span><span class="muted">›</span></button>
+    </section>
     <section class="panel"><h3>Custom Category</h3><p class="small muted">Create your own category</p>
       ${customChips}
       <div class="field"><label for="nc">New category</label><input id="nc" placeholder="e.g. Mobile Recharge"></div>
@@ -664,7 +671,7 @@ const views={
     <section class="success-card"><b class="green">✓ Added live on the website</b>
       <div class="row" style="box-shadow:none;margin-top:12px">${catIcon('Food')}<div class="row-main"><div class="row-title">Food</div><div class="row-sub">From Telegram · Just now</div></div><div class="row-amount red">-₹150</div></div>
     </section>
-    ${TL&&TL.code?`<section class="panel" style="text-align:center"><div class="small muted">Code</div><div class="code">${esc(TL.code)}</div><p class="small muted">Send /start to the bot and enter this code</p></section>`:''}
+    ${TL&&TL.code?`<section class="panel" style="text-align:center"><div class="small muted">Code</div><div class="code">${esc(TL.code)}</div><p class="small muted">Send /start to the bot and enter this code · Valid for 10 minutes, one use only</p></section>`:''}
     <div style="display:grid;gap:12px;margin-top:18px">
       <a class="btn block" href="${link}" target="_blank" rel="noopener">${svg('send')} Open Telegram bot</a>
       <button class="btn secondary block" onclick="genCode(this)">${connected?'Generate new connect code':'Generate connect code'}</button>
@@ -802,9 +809,10 @@ async function delCat(id){
   await load();toast('Category deleted.');
 }
 async function genCode(btn){
-  const code=String(Math.floor(100000+Math.random()*900000));
+  const code=String(100000+ (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+  const code_expires_at=new Date(Date.now()+10*60000).toISOString();
   setBusy(btn,true,'Generating code...');
-  const {error}=await sb.from('telegram_links').upsert({user_id:U.id,code,chat_id:TL?TL.chat_id:null});
+  const {error}=await sb.from('telegram_links').upsert({user_id:U.id,code,code_expires_at,chat_id:TL?TL.chat_id:null});
   setBusy(btn,false);
   if(error)return toast(error.message);
   await load();toast('Telegram code generated.');
@@ -813,6 +821,35 @@ function toggleTheme(){
   const dark=document.documentElement.classList.toggle('dark');
   try{localStorage.theme=dark?'dark':'light'}catch(e){}
   render();
+}
+async function downloadData(btn){
+  setBusy(btn,true,'Preparing download...');
+  try{
+    const tables=['profiles','categories','transactions','budgets','udhar','recurring','notification_settings'];
+    const out={exported_at:new Date().toISOString(),email:U.email};
+    for(const t of tables){
+      const q=t==='profiles'?sb.from(t).select('*').eq('id',U.id):sb.from(t).select('*').eq('user_id',U.id);
+      const {data,error}=await q;
+      out[t]=error?[]:data;
+    }
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));
+    a.download='moneymitra-my-data.json';a.click();URL.revokeObjectURL(a.href);
+    toast('Your data downloaded.');
+  }catch(e){toast('Download failed. Please try again.')}
+  setBusy(btn,false);
+}
+async function deleteAccount(btn){
+  const typed=prompt('This permanently deletes your account and ALL data. This cannot be undone.\n\nType DELETE to confirm:');
+  if(typed!=='DELETE')return;
+  setBusy(btn,true,'Deleting account...');
+  try{
+    const {data:{session}}=await sb.auth.getSession();
+    const r=await fetch('https://hmexpance1610-five.vercel.app/api/delete-account',{method:'POST',headers:{'Authorization':'Bearer '+(session?session.access_token:'')}});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.ok)throw new Error(j.error||'Delete failed');
+    await sb.auth.signOut();alert('Your account and data have been deleted.');location.reload();
+  }catch(e){setBusy(btn,false);toast(e.message||'Delete failed. Please try again.')}
 }
 function csv(){
   const rows=filteredTx();

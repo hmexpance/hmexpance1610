@@ -153,3 +153,13 @@ select cron.schedule(
   );
   $$
 );
+
+-- Phase A security: connect-code expiry + attempt lock
+alter table telegram_links add column if not exists code_expires_at timestamptz;
+create table if not exists telegram_code_attempts(
+  chat_id bigint primary key,
+  attempts int not null default 0,
+  locked_until timestamptz,
+  updated_at timestamptz default now()
+);
+alter table telegram_code_attempts enable row level security;

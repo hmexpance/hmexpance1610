@@ -1,4 +1,5 @@
 const { createClient } = require('@supabase/supabase-js');
+const crypto = require('crypto');
 const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const WEB = process.env.WEB_APP_URL;
@@ -287,6 +288,28 @@ async function setupBot(chat) {
   if (WEB) await tg('setChatMenuButton', { chat_id: chat, menu_button: { type: 'web_app', text: 'MoneyMitra', web_app: { url: WEB } } });
 }
 
+const rateMap = new Map();
+function rateLimited(chat) {
+  const now = Date.now();
+  const arr = (rateMap.get(chat) || []).filter(t => now - t < 60000);
+  arr.push(now); rateMap.set(chat, arr);
+  return arr.length > 30;
+}
+async function codeLocked(chat) {
+  try {
+    const { data } = await sb.from('telegram_code_attempts').select('locked_until').eq('chat_id', chat).maybeSingle();
+    return !!(data && data.locked_until && new Date(data.locked_until) > new Date());
+  } catch (e) { return false; }
+}
+async function codeFailed(chat) {
+  try {
+    const { data } = await sb.from('telegram_code_attempts').select('attempts').eq('chat_id', chat).maybeSingle();
+    const attempts = (data?.attempts || 0) + 1;
+    const locked_until = attempts >= 5 ? new Date(Date.now() + 15 * 60000).toISOString() : null;
+    await sb.from('telegram_code_attempts').upsert({ chat_id: chat, attempts: locked_until ? 0 : attempts, locked_until, updated_at: new Date().toISOString() });
+    return !!locked_until;
+  } catch (e) { return false; }
+}
 async function handle(u) {
   if (u.callback_query) {
     const q = u.callback_query, chat = q.message.chat.id;
@@ -343,15 +366,22 @@ async function handle(u) {
   const m = u.message;
   if (!m || !m.text) return;
   const chat = m.chat.id, text = m.text.trim();
+  if (rateLimited(chat)) return say(chat, '⏳ <b>Too many messages.</b>\nPlease wait a minute and try again.', { reply_markup: KB });
 
   if (text.startsWith('/start')) {
     await setupBot(chat);
     const code = text.split(' ')[1];
     if (code) {
-      const { data: l } = await sb.from('telegram_links').select('user_id').eq('code', code).maybeSingle();
-      if (!l) return say(chat, '❌ <b>This code is invalid or expired.</b>\nGenerate a new code in the web app.', { reply_markup: KB });
+      if (await codeLocked(chat)) return say(chat, '🔒 <b>Too many wrong codes.</b>\nPlease try again after 15 minutes.', { reply_markup: KB });
+      const { data: l } = await sb.from('telegram_links').select('user_id, code_expires_at').eq('code', code).maybeSingle();
+      const expired = !l || (l.code_expires_at && new Date(l.code_expires_at) < new Date());
+      if (expired) {
+        const locked = await codeFailed(chat);
+        return say(chat, locked ? '🔒 <b>Too many wrong codes.</b>\nPlease try again after 15 minutes.' : '❌ <b>This code is invalid or expired.</b>\nCodes work for 10 minutes. Generate a new code in the web app.', { reply_markup: KB });
+      }
+      await sb.from('telegram_code_attempts').delete().eq('chat_id', chat);
       await sb.from('telegram_links').update({ chat_id: null }).eq('chat_id', chat);
-      await sb.from('telegram_links').update({ chat_id: chat, code: null }).eq('user_id', l.user_id);
+      await sb.from('telegram_links').update({ chat_id: chat, code: null, code_expires_at: null }).eq('user_id', l.user_id);
       return say(chat, `🎉 <b>Telegram connected!</b>\n\n${helpText()}`, { reply_markup: KB });
     }
     return say(chat, `${helpText()}\n\n🔗 Connect your account from <b>Settings → Telegram</b> in the web app.`, { reply_markup: KB });
@@ -405,6 +435,12 @@ async function handle(u) {
 }
 
 module.exports = async (req, res) => {
+  const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
+  if (secret) {
+    const given = String(req.headers['x-telegram-bot-api-secret-token'] || '');
+    const a = Buffer.from(given), b = Buffer.from(secret);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return res.status(401).send('unauthorized');
+  }
   try { if (req.method === 'POST') await handle(req.body); } catch (e) { console.error(e); }
   res.status(200).send('ok');
 };
