@@ -106,7 +106,7 @@ do $$ begin
 exception when duplicate_object then null; end $$;
 
 -- Every new entry (website or Telegram) resets the follow-up to 1 hour later.
--- If that falls between 11 PM and 7 AM IST, send it at 7 AM instead.
+-- Always exactly 1 hour later, including at night.
 create or replace function schedule_entry_followup()
 returns trigger
 language plpgsql
@@ -115,15 +115,7 @@ set search_path = public
 as $$
 declare
   due timestamptz := now() + interval '1 hour';
-  local_due timestamp := due at time zone 'Asia/Kolkata';
 begin
-  if extract(hour from local_due) >= 23 then
-    due := ((date_trunc('day', local_due) + interval '1 day 7 hours')
-            at time zone 'Asia/Kolkata');
-  elsif extract(hour from local_due) < 7 then
-    due := ((date_trunc('day', local_due) + interval '7 hours')
-            at time zone 'Asia/Kolkata');
-  end if;
 
   insert into reminder_jobs(user_id, last_transaction_id, due_at, status, attempts, sent_at)
   values (new.user_id, new.id, due, 'pending', 0, null)
