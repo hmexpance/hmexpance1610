@@ -297,9 +297,13 @@ html.dark .cat-choice.selected{background:#1d3329}
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
 // ====== EDIT THESE 3 LINES ======
+const TURNSTILE_SITE_KEY='', SENTRY_DSN='';
 const SB_URL='https://ywsfgfykjdprqnmdbzng.supabase.co', SB_KEY='sb_publishable_I7yofDi0cphGc2vH6G0pWw_fcmkI1LF', BOT='Hmexpance_bot';
 // ================================
 const sb=supabase.createClient(SB_URL,SB_KEY);
+let captchaToken='';
+if(SENTRY_DSN){const sc=document.createElement('script');sc.src='https://browser.sentry-cdn.com/8.0.0/bundle.min.js';sc.crossOrigin='anonymous';sc.onload=()=>{try{Sentry.init({dsn:SENTRY_DSN})}catch(e){}};document.head.appendChild(sc)}
+if(TURNSTILE_SITE_KEY){const tc=document.createElement('script');tc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';tc.async=true;tc.defer=true;document.head.appendChild(tc)}
 const DEF=['Food','Travel','Kirana','Rent','Bills','Shopping','Salary','Other'];
 const MODES=['Cash','UPI','Debit Card','Credit Card','Bank'];
 const $=id=>document.getElementById(id);
@@ -413,6 +417,7 @@ function authView(){
         <button class="eye" type="button" aria-label="Show password" onclick="togglePw()">${svg('eye')}</button>
       </div></div>
       ${isLogin?'<div style="text-align:right"><button class="link-btn" type="button" onclick="forgotPw()">Forgot password?</button></div>':''}
+      <div id="captcha" style="display:flex;justify-content:center;margin:12px 0"></div>
       <div class="auth-actions">
         <button class="btn block" type="submit">${isLogin?'Login':'Create account'}</button>
         <div class="or">or</div>
@@ -424,7 +429,7 @@ function authView(){
       <button class="link-btn" type="button" onclick="authMode='${isLogin?'signup':'login'}';authView()">${isLogin?'Create account':'Log in'}</button>
     </p>
   </section>`;
-  setTimeout(()=>$('em')?.focus(),50);
+  setTimeout(()=>{$('em')?.focus();if(TURNSTILE_SITE_KEY&&window.turnstile){try{turnstile.render('#captcha',{sitekey:TURNSTILE_SITE_KEY,callback:t=>captchaToken=t,'expired-callback':()=>captchaToken=''})}catch(e){}}},50);
 }
 function togglePw(){const p=$('pw');p.type=p.type==='password'?'text':'password';p.focus()}
 async function auth(btn){
@@ -432,8 +437,8 @@ async function auth(btn){
   msg.className='msg';msg.textContent='';
   setBusy(btn,true,authMode==='login'?'Logging in...':'Creating account...');
   const result=authMode==='login'
-    ?await sb.auth.signInWithPassword({email,password})
-    :await sb.auth.signUp({email,password});
+    ?await sb.auth.signInWithPassword({email,password,options:{captchaToken}})
+    :await sb.auth.signUp({email,password,options:{captchaToken}});
   setBusy(btn,false);
   if(result.error)return msg.textContent=result.error.message;
   if(authMode==='signup'&&!result.data.session){
