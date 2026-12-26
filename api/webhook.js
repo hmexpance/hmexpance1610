@@ -155,7 +155,7 @@ const modeButtons = id => [
   [{ text: '🏦 Bank', callback_data: `m|${id}|Bank` }, { text: '⬅️ Back', callback_data: `main|${id}` }]
 ];
 
-async function entryMessage(uid, tx, unknown = false) {
+async function entryMessage(uid, tx, unknown = false, fresh = false) {
   const monthRows = await rows(uid, monthStart());
   const todayRows = monthRows.filter(x => x.date === today());
   const { data: budgets } = await sb.from('budgets').select('*').eq('user_id', uid);
@@ -174,7 +174,7 @@ async function entryMessage(uid, tx, unknown = false) {
     `━━━━━━━━━━━━━━\n` +
     `📅 <b>Today:</b> 🔴 ${R(sum(todayRows,'expense'))} · 🟢 ${R(sum(todayRows,'income'))}\n` +
     `🗓 <b>Month balance:</b> ${R(monthIncome - monthExpense)}${budgetLine}\n` +
-    `<i>${funLine(tx)}</i>${unknown ? '\n\n🤔 <b>Which category fits best?</b>' : ''}`;
+    `<i>${funLine(tx)}</i>${fresh ? '\n⏰ <i>I will check in again in 1 hour.</i>' : ''}${unknown ? '\n\n🤔 <b>Which category fits best?</b>' : ''}`;
 }
 
 async function refreshEntryMessage(chat, messageId, uid, tx) {
@@ -244,7 +244,7 @@ async function sendReminders(chat, uid) {
     `☀️ <b>9:00 AM</b> — Morning reminder\n` +
     `🌤️ <b>2:00 PM</b> — Afternoon check-in\n` +
     `🌙 <b>9:00 PM</b> — Evening wrap-up\n\n` +
-    `I will remind you to add entries and show today's total.`,
+    `I will remind you to add entries and show today's total.\n⏰ Plus, 1 hour after every entry, I will check in again so you don't forget the next one.`,
     { reply_markup: { inline_keyboard: [
       [{ text: enabled ? '🔕 Turn Off' : '🔔 Turn On', callback_data: enabled ? 'notify_off' : 'notify_on' },
        { text: '🧪 Send Test', callback_data: 'notify_test' }],
@@ -398,7 +398,7 @@ async function handle(u) {
     reaction: [{ type: 'emoji', emoji: p.type === 'income' ? '🎉' : '👍' }]
   }).catch(() => {});
 
-  await say(chat, await entryMessage(uid, tx, p.unknown), {
+  await say(chat, await entryMessage(uid, tx, p.unknown, true), {
     reply_markup: { inline_keyboard: p.unknown && p.type === 'expense' ? catButtons(tx.id) : mainButtons(tx) }
   });
   if (p.type === 'expense') await alerts(uid, chat, p.category, p.amount);

@@ -48,6 +48,75 @@ function reminderButtons() {
   return { inline_keyboard: buttons };
 }
 
+function followupMessage(name, last, rows) {
+  const expense = rows.filter(x => x.type === 'expense').reduce((a, x) => a + Number(x.amount || 0), 0);
+  const income = rows.filter(x => x.type === 'income').reduce((a, x) => a + Number(x.amount || 0), 0);
+  const greeting = name ? ` ${esc(name)}` : '';
+  const lastText = last ? `\n🧾 Last entry: <b>${R(last.amount)}</b>${last.note ? ' · ' + esc(last.note) : ''}` : '';
+  return `⏰ <b>1-hour check-in</b>${greeting}\n` +
+    `━━━━━━━━━━━━━━\n` +
+    `It has been 1 hour since your last entry. Did you spend or receive anything after that?${lastText}\n\n` +
+    `📅 <b>Today:</b> 🔴 ${R(expense)} · 🟢 ${R(income)} · 🧾 ${rows.length} ${rows.length === 1 ? 'entry' : 'entries'}\n\n` +
+    `Add it now so you don't forget:\n🍔 <code>50 idli</code> · 🎉 <code>1000 profit</code>`;
+}
+
+async function sendFollowups(res) {
+  const now = new Date().toISOString();
+  const { data: jobs, error } = await sb.from('reminder_jobs')
+    .select('*').eq('status', 'pending').lte('due_at', now)
+    .order('due_at', { ascending: true }).limit(100);
+  if (error) throw error;
+  if (!jobs || !jobs.length) return res.status(200).json({ ok: true, mode: 'followups', sent: 0 });
+
+  let sent = 0, skipped = 0;
+  for (const job of jobs) {
+    const { data: claimed } = await sb.from('reminder_jobs')
+      .update({ status: 'sending', attempts: Number(job.attempts || 0) + 1, updated_at: now })
+      .eq('id', job.id).eq('status', 'pending').select('id').maybeSingle();
+    if (!claimed) { skipped++; continue; }
+
+    try {
+      const [{ data: setting }, { data: link }, { data: profile }, { data: last }, { data: rows }] = await Promise.all([
+        sb.from('notification_settings').select('enabled').eq('user_id', job.user_id).maybeSingle(),
+        sb.from('telegram_links').select('chat_id').eq('user_id', job.user_id).maybeSingle(),
+        sb.from('profiles').select('name').eq('id', job.user_id).maybeSingle(),
+        job.last_transaction_id
+          ? sb.from('transactions').select('amount, note, type, category').eq('id', job.last_transaction_id).maybeSingle()
+          : Promise.resolve({ data: null }),
+        sb.from('transactions').select('type, amount').eq('user_id', job.user_id).eq('date', istDate())
+      ]);
+
+      if ((setting && setting.enabled === false) || !link || !link.chat_id) {
+        await sb.from('reminder_jobs').update({ status: 'skipped', updated_at: new Date().toISOString() }).eq('id', job.id);
+        skipped++; continue;
+      }
+
+      const response = await fetch(API + 'sendMessage', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: link.chat_id,
+          text: followupMessage(profile && profile.name, last, rows || []),
+          parse_mode: 'HTML',
+          reply_markup: reminderButtons()
+        })
+      });
+      if (!response.ok) throw new Error('Telegram send failed');
+
+      await sb.from('reminder_jobs').update({
+        status: 'sent', sent_at: new Date().toISOString(), updated_at: new Date().toISOString()
+      }).eq('id', job.id);
+      sent++;
+    } catch (e) {
+      const retry = Number(job.attempts || 0) < 4;
+      await sb.from('reminder_jobs').update({
+        status: retry ? 'pending' : 'failed', updated_at: new Date().toISOString()
+      }).eq('id', job.id);
+      skipped++;
+    }
+  }
+  return res.status(200).json({ ok: true, mode: 'followups', sent, skipped });
+}
+
 async function sendReminder(chatId, slot, name, rows) {
   const response = await fetch(API + 'sendMessage', {
     method: 'POST',
@@ -64,6 +133,7 @@ async function sendReminder(chatId, slot, name, rows) {
 
 module.exports = async (req, res) => {
   try {
+    if (req.query.mode === 'followups') return sendFollowups(res);
     if (process.env.CRON_SECRET) {
       const auth = req.headers.authorization || '';
       if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
@@ -128,4 +198,5 @@ module.exports = async (req, res) => {
 };
 
 module.exports.reminderMessage = reminderMessage;
+module.exports.followupMessage = followupMessage;
 module.exports.SLOTS = SLOTS;
