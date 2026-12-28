@@ -325,28 +325,51 @@ async function handlePhoto(m) {
     form.append('url', imgUrl);
     form.append('OCREngine', '2');
     form.append('scale', 'true');
-    const ocr = await (await fetch('https://api.ocr.space/parse/image', {
+    let ocr = await (await fetch('https://api.ocr.space/parse/image', {
       method: 'POST',
       headers: { apikey: process.env.OCR_SPACE_API_KEY || 'helloworld' },
       body: form
     })).json();
-    const text = (ocr.ParsedResults && ocr.ParsedResults[0] && ocr.ParsedResults[0].ParsedText) || '';
+    let text = (ocr.ParsedResults && ocr.ParsedResults[0] && ocr.ParsedResults[0].ParsedText) || '';
+    if (!/(?:₹|rs\.?|inr)\s*\d/i.test(text)) {
+      const form2 = new FormData();
+      form2.append('url', imgUrl);
+      form2.append('OCREngine', '1');
+      form2.append('scale', 'true');
+      form2.append('isTable', 'true');
+      ocr = await (await fetch('https://api.ocr.space/parse/image', {
+        method: 'POST',
+        headers: { apikey: process.env.OCR_SPACE_API_KEY || 'helloworld' },
+        body: form2
+      })).json();
+      const text2 = (ocr.ParsedResults && ocr.ParsedResults[0] && ocr.ParsedResults[0].ParsedText) || '';
+      if (text2.trim()) text = text + '\n' + text2;
+    }
     if (!text.trim()) return say(chat, '📸 <b>Photo ma text vachayu nahi.</b>\nClear screenshot moklo, athva entry lakhi ne moklo jem ke <code>500 petrol upi</code>', { reply_markup: KB });
 
     const lines = text.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
-    const amounts = [...text.replace(/,/g, '').matchAll(/(?:₹|rs\.?|inr)\s*(\d+(?:\.\d{1,2})?)/gi)].map(x => Number(x[1])).filter(x => x > 0);
+    const clean = text.replace(/,/g, '');
+    let amounts = [...clean.matchAll(/(?:₹|rs\.?|inr|\u20b9|\?)\s*(\d+(?:\.\d{1,2})?)/gi)].map(x => Number(x[1])).filter(x => x > 0 && x < 10000000);
+    if (!amounts.length) {
+      amounts = clean.split(/\r?\n/).map(l => l.trim())
+        .filter(l => /^\D{0,3}\d+(?:\.\d{1,2})?\D{0,3}$/.test(l) && !/\d{6,}/.test(l))
+        .map(l => Number((l.match(/\d+(?:\.\d{1,2})?/) || [0])[0]))
+        .filter(x => x > 0 && x < 10000000);
+    }
     const amount = amounts.length ? Math.max(...amounts) : 0;
     if (!amount) return say(chat, '📸 <b>Photo ma amount malyo nahi.</b>\nAmount clear dekhay evo screenshot moklo.', { reply_markup: KB });
 
     const low = text.toLowerCase();
     const income = /received|credited|payment received|money received|aavya|malya/.test(low) && !/paid to|payment successful|sent to|debited/.test(low);
-    const nameLine = lines.find(l => /paid to|sent to|received from|to:/i.test(l)) || lines.find(l => /^[a-z][a-z .&'-]{2,40}$/i.test(l) && !/payment|successful|transaction|upi|bank|google pay|phonepe|paytm|bhim/i.test(l)) || '';
+    const bankIdx = lines.findIndex(l => /banking name/i.test(l));
+    const nameLine = (bankIdx >= 0 ? lines.slice(bankIdx + 1, bankIdx + 3).join(' ') : '') || lines.find(l => /paid to|sent to|received from|to:/i.test(l)) || lines.find(l => /^[a-z][a-z .&'-]{2,40}$/i.test(l) && !/payment|successful|transaction|upi|bank|google pay|phonepe|paytm|bhim/i.test(l)) || '';
     const name = nameLine.replace(/^(paid to|sent to|received from|to:)\s*/i, '').trim().slice(0, 60);
-    const dateMatch = text.match(/(\d{1,2})[\s\/-](jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s\/-](\d{4})/i) || text.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    const dateMatch = text.match(/(\d{1,2})(?:st|nd|rd|th)?[\s\/-](jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s\/-](\d{2,4})/i) || text.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
     let date = today();
     if (dateMatch) {
       const months = { jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11 };
-      const d = isNaN(Number(dateMatch[2])) ? new Date(Number(dateMatch[3]), months[dateMatch[2].slice(0,3).toLowerCase()], Number(dateMatch[1])) : new Date(Number(dateMatch[3]), Number(dateMatch[2]) - 1, Number(dateMatch[1]));
+      const yr = Number(dateMatch[3]) < 100 ? 2000 + Number(dateMatch[3]) : Number(dateMatch[3]);
+      const d = isNaN(Number(dateMatch[2])) ? new Date(yr, months[dateMatch[2].slice(0,3).toLowerCase()], Number(dateMatch[1])) : new Date(Number(dateMatch[3]), Number(dateMatch[2]) - 1, Number(dateMatch[1]));
       if (!isNaN(d)) date = d.toLocaleDateString('en-CA');
     }
     const timeMatch = text.match(/(\d{1,2}:\d{2}\s*(?:am|pm)?)/i);
