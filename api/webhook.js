@@ -356,14 +356,26 @@ async function handlePhoto(m) {
         .map(l => Number((l.match(/\d+(?:\.\d{1,2})?/) || [0])[0]))
         .filter(x => x > 0 && x < 10000000);
     }
-    const amount = amounts.length ? Math.max(...amounts) : 0;
+    const decimalAmounts = [...clean.matchAll(/(\d+)\.(\d{2})\b/g)]
+      .map(x => ({ v: Number(x[1] + '.' + x[2]), raw: x[1] }))
+      .filter(x => x.v > 0 && x.v < 10000000 && x.raw.length <= 7);
+    let amount = 0;
+    if (decimalAmounts.length) {
+      amount = decimalAmounts[0].v;
+      // OCR often reads the ₹ symbol as digit 7 (₹60.00 -> 760.00)
+      const raw = decimalAmounts[0].raw;
+      if (raw.length > 1 && raw.startsWith('7') && amounts.some(a => a === Number(raw.slice(1)))) amount = Number(raw.slice(1));
+      else if (raw.length > 2 && raw.startsWith('7') && !amounts.includes(amount)) amount = Number(raw.slice(1) + '.' + String(amount).split('.')[1]);
+    } else if (amounts.length) {
+      amount = amounts[0];
+    }
     if (!amount) return say(chat, '📸 <b>Photo ma amount malyo nahi.</b>\nAmount clear dekhay evo screenshot moklo.', { reply_markup: KB });
 
     const low = text.toLowerCase();
     const income = /received|credited|payment received|money received|aavya|malya/.test(low) && !/paid to|payment successful|sent to|debited/.test(low);
     const bankIdx = lines.findIndex(l => /banking name/i.test(l));
     const nameLine = (bankIdx >= 0 ? lines.slice(bankIdx + 1, bankIdx + 3).join(' ') : '') || lines.find(l => /paid to|sent to|received from|to:/i.test(l)) || lines.find(l => /^[a-z][a-z .&'-]{2,40}$/i.test(l) && !/payment|successful|transaction|upi|bank|google pay|phonepe|paytm|bhim/i.test(l)) || '';
-    const name = nameLine.replace(/^(paid to|sent to|received from|to:)\s*/i, '').trim().slice(0, 60);
+    const name = nameLine.replace(/^(paid to|sent to|received from|to:)\s*/i, '').replace(/transaction id.*$/i, '').trim().slice(0, 60);
     const dateMatch = text.match(/(\d{1,2})(?:st|nd|rd|th)?[\s\/-](jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s\/-](\d{2,4})/i) || text.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
     let date = today();
     if (dateMatch) {
