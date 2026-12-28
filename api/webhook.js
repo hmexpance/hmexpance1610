@@ -364,8 +364,9 @@ async function handlePhoto(m) {
       amount = decimalAmounts[0].v;
       // OCR often reads the ₹ symbol as digit 7 (₹60.00 -> 760.00)
       const raw = decimalAmounts[0].raw;
-      if (raw.length > 1 && raw.startsWith('7') && amounts.some(a => a === Number(raw.slice(1)))) amount = Number(raw.slice(1));
-      else if (raw.length > 2 && raw.startsWith('7') && !amounts.includes(amount)) amount = Number(raw.slice(1) + '.' + String(amount).split('.')[1]);
+      // The big amount line starts with ₹, which OCR reads as 7:
+      // ₹60.00 -> "760.00", real ₹760.00 -> "7760.00". Strip one leading 7.
+      if (raw.length > 1 && raw.startsWith('7')) amount = Number(raw.slice(1) + '.' + String(amount.toFixed(2)).split('.')[1]);
     } else if (amounts.length) {
       amount = amounts[0];
     }
