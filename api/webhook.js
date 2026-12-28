@@ -310,6 +310,63 @@ async function codeFailed(chat) {
     return !!locked_until;
   } catch (e) { return false; }
 }
+async function handlePhoto(m) {
+  const chat = m.chat.id;
+  const { data: link } = await sb.from('telegram_links').select('user_id').eq('chat_id', chat).maybeSingle();
+  if (!link) return say(chat, '🔗 <b>Connect your account first</b>\nOpen the web app → Settings → Telegram.', { reply_markup: KB });
+  const uid = link.user_id;
+  await tg('sendChatAction', { chat_id: chat, action: 'typing' });
+  try {
+    const photo = m.photo[m.photo.length - 1];
+    const fileRes = await (await fetch(API + 'getFile?file_id=' + encodeURIComponent(photo.file_id))).json();
+    if (!fileRes.ok) throw new Error('photo download failed');
+    const imgUrl = `https://api.telegram.org/file/bot${TOKEN}/${fileRes.result.file_path}`;
+    const form = new FormData();
+    form.append('url', imgUrl);
+    form.append('OCREngine', '2');
+    form.append('scale', 'true');
+    const ocr = await (await fetch('https://api.ocr.space/parse/image', {
+      method: 'POST',
+      headers: { apikey: process.env.OCR_SPACE_API_KEY || 'helloworld' },
+      body: form
+    })).json();
+    const text = (ocr.ParsedResults && ocr.ParsedResults[0] && ocr.ParsedResults[0].ParsedText) || '';
+    if (!text.trim()) return say(chat, '📸 <b>Photo ma text vachayu nahi.</b>\nClear screenshot moklo, athva entry lakhi ne moklo jem ke <code>500 petrol upi</code>', { reply_markup: KB });
+
+    const lines = text.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+    const amounts = [...text.replace(/,/g, '').matchAll(/(?:₹|rs\.?|inr)\s*(\d+(?:\.\d{1,2})?)/gi)].map(x => Number(x[1])).filter(x => x > 0);
+    const amount = amounts.length ? Math.max(...amounts) : 0;
+    if (!amount) return say(chat, '📸 <b>Photo ma amount malyo nahi.</b>\nAmount clear dekhay evo screenshot moklo.', { reply_markup: KB });
+
+    const low = text.toLowerCase();
+    const income = /received|credited|payment received|money received|aavya|malya/.test(low) && !/paid to|payment successful|sent to|debited/.test(low);
+    const nameLine = lines.find(l => /paid to|sent to|received from|to:/i.test(l)) || lines.find(l => /^[a-z][a-z .&'-]{2,40}$/i.test(l) && !/payment|successful|transaction|upi|bank|google pay|phonepe|paytm|bhim/i.test(l)) || '';
+    const name = nameLine.replace(/^(paid to|sent to|received from|to:)\s*/i, '').trim().slice(0, 60);
+    const dateMatch = text.match(/(\d{1,2})[\s\/-](jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s\/-](\d{4})/i) || text.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    let date = today();
+    if (dateMatch) {
+      const months = { jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11 };
+      const d = isNaN(Number(dateMatch[2])) ? new Date(Number(dateMatch[3]), months[dateMatch[2].slice(0,3).toLowerCase()], Number(dateMatch[1])) : new Date(Number(dateMatch[3]), Number(dateMatch[2]) - 1, Number(dateMatch[1]));
+      if (!isNaN(d)) date = d.toLocaleDateString('en-CA');
+    }
+    const timeMatch = text.match(/(\d{1,2}:\d{2}\s*(?:am|pm)?)/i);
+    const note = (name || (income ? 'Payment received' : 'Payment')) + (timeMatch ? ' · ' + timeMatch[1] : '');
+    const { data: customRows } = await sb.from('categories').select('name').eq('user_id', uid);
+    const parsed = parse(amount + ' ' + note + ' upi', (customRows || []).map(x => x.name));
+    const category = income ? 'Other' : (parsed ? parsed.category : 'Other');
+    const { data: tx, error } = await sb.from('transactions')
+      .insert({ user_id: uid, type: income ? 'income' : 'expense', amount, category, mode: 'UPI', note, date })
+      .select().single();
+    if (error) return say(chat, '❌ <b>Could not save:</b> ' + esc(error.message), { reply_markup: KB });
+    await tg('setMessageReaction', { chat_id: chat, message_id: m.message_id, reaction: [{ type: 'emoji', emoji: income ? '🎉' : '👍' }] }).catch(() => {});
+    return say(chat, `📸 <b>Screenshot mathi entry thai gai!</b>\n${income ? '🟢' : '🔴'} ${R(amount)} · ${esc(catLabel(category))} · UPI\n📝 ${esc(note)}\n📅 ${date}`, { reply_markup: { inline_keyboard: mainButtons(tx) } });
+  } catch (e) {
+    console.error(e);
+    return say(chat, '📸 <b>Screenshot vachvama problem aavi.</b>\nFari try karo, athva entry lakhi ne moklo.', { reply_markup: KB });
+  }
+}
+
+
 async function handle(u) {
   if (u.callback_query) {
     const q = u.callback_query, chat = q.message.chat.id;
@@ -364,6 +421,7 @@ async function handle(u) {
   }
 
   const m = u.message;
+  if (m && m.photo) return handlePhoto(m);
   if (!m || !m.text) return;
   const chat = m.chat.id, text = m.text.trim();
   if (rateLimited(chat)) return say(chat, '⏳ <b>Too many messages.</b>\nPlease wait a minute and try again.', { reply_markup: KB });
