@@ -312,6 +312,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const R=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
 const todayStr=()=>new Date().toLocaleDateString('en-CA');
 let U=null,TX=[],CATS=DEF,CUSTOM=[],BUD=[],PROF={},UD=[],TL=null,tab='home',authMode='login';
+let LOANS=[],LPAY=[],showLoanForm=false,openLoanId=0;
 let F={q:'',cat:'',mode:''};
 let form={id:0,type:'expense',category:'Food',mode:'Cash'};
 let showBudgetForm=false,showUdharForm=false;
@@ -389,16 +390,18 @@ async function init(){
 }
 async function load(){
   if(!U)return;
-  const [t,c,b,p,u,l]=await Promise.all([
+  const [t,c,b,p,u,l,ln,lp]=await Promise.all([
     sb.from('transactions').select('*').order('date',{ascending:false}).order('id',{ascending:false}),
     sb.from('categories').select('*').order('id'),
     sb.from('budgets').select('*').order('id'),
     sb.from('profiles').select('*').eq('id',U.id).maybeSingle(),
     sb.from('udhar').select('*').order('id',{ascending:false}),
-    sb.from('telegram_links').select('*').maybeSingle()
+    sb.from('telegram_links').select('*').maybeSingle(),
+    sb.from('loans').select('*').order('id',{ascending:false}),
+    sb.from('loan_payments').select('*').order('date',{ascending:false})
   ]);
   TX=t.data||[];CUSTOM=c.data||[];CATS=[...new Set(DEF.concat(CUSTOM.map(x=>x.name)))];
-  BUD=b.data||[];PROF=p.data||{};UD=u.data||[];TL=l.data||null;
+  BUD=b.data||[];PROF=p.data||{};UD=u.data||[];TL=l.data||null;LOANS=ln.data||[];LPAY=lp.data||[];
   const firstError=[t,c,b,p,u,l].find(x=>x.error);
   render();
   if(firstError)toast('Could not load your data. Please try again.');
@@ -529,6 +532,107 @@ function updateEntries(){
   if($('entries-count'))$('entries-count').textContent=`${filteredTx().length} entries`;
 }
 
+const emiOf=(amt,rate,months)=>{const r=rate/1200;return r>0?amt*r*Math.pow(1+r,months)/(Math.pow(1+r,months)-1):amt/months};
+function loanStats(l){
+  const pays=LPAY.filter(x=>x.loan_id===l.id);
+  const paid=pays.reduce((a,x)=>a+Number(x.amount||0),0);
+  const emi=emiOf(Number(l.amount),Number(l.rate),Number(l.months));
+  const totalPay=emi*Number(l.months);
+  const remaining=Math.max(totalPay-paid,0);
+  const monthsLeft=emi>0?Math.ceil(remaining/emi):0;
+  const bal=Math.max(Number(l.amount)-Math.max(paid-(totalPay-Number(l.amount)),0),0);
+  const yearly=bal*Number(l.rate)/100;
+  return {pays,paid,emi,totalPay,remaining,monthsLeft,bal,yearly,monthly:yearly/12,daily:yearly/365,totalInterest:totalPay-Number(l.amount)};
+}
+function loanTips(l,st){
+  const tips=[];
+  const extra=st.emi;
+  if(st.monthsLeft>12)tips.push(`Pay one extra EMI (${R(extra)}) every year to finish about ${Math.max(1,Math.round(st.monthsLeft/12))} months early and save interest.`);
+  if(Number(l.rate)>=12)tips.push(`Your rate is ${l.rate}% — check if another bank offers a lower rate and consider transferring the loan.`);
+  tips.push(`Rounding your EMI up to ${R(Math.ceil(st.emi/1000)*1000)} clears the loan faster with less interest.`);
+  tips.push('Pay EMI on time every month to keep your credit score strong and avoid penalty charges.');
+  return tips;
+}
+function loansSection(){
+  const cards=LOANS.map(l=>{
+    const st=loanStats(l);
+    const pct=st.totalPay?Math.min(100,Math.round(st.paid/st.totalPay*100)):0;
+    const open=openLoanId===l.id;
+    return `<section class="panel" style="margin-top:14px">
+      <div class="toolbar-row"><div><b style="font-size:18px">${esc(l.name)}</b><div class="small muted">${esc(l.type||'Loan')} · ${R(l.amount)} · ${l.rate}% · ${l.months} months</div></div>
+      <button class="icon-btn delete" onclick="delLoan(${l.id})" aria-label="Delete loan">${svg('trash')}</button></div>
+      <div class="progress" style="margin:12px 0 6px"><i style="width:${pct}%"></i></div>
+      <div class="small muted">${pct}% paid · ${R(st.remaining)} remaining · ${st.monthsLeft} EMI left</div>
+      <div class="summary" style="margin-top:12px">
+        <div><span>Monthly EMI</span><b>${R(st.emi)}</b></div>
+        <div><span>Total interest</span><b class="red">${R(st.totalInterest)}</b></div>
+      </div>
+      <button class="btn secondary block" style="margin-top:12px" onclick="openLoanId=openLoanId===${l.id}?0:${l.id};render()">${open?'Hide details':'Interest & tips'}</button>
+      ${open?`<div class="summary" style="margin-top:12px">
+        <div><span>Daily interest</span><b>${R(st.daily)}</b></div>
+        <div><span>Monthly interest</span><b>${R(st.monthly)}</b></div>
+        <div><span>Yearly interest</span><b>${R(st.yearly)}</b></div>
+      </div>
+      <div style="margin-top:12px"><b>💡 Tips to finish early</b>${loanTips(l,st).map(t=>`<p class="small muted" style="margin:6px 0">• ${esc(t)}</p>`).join('')}</div>
+      <div class="two" style="margin-top:12px">
+        <div class="field"><label>EMI amount</label><input id="emi-${l.id}" type="number" inputmode="decimal" value="${Math.round(st.emi)}"></div>
+        <div class="field"><label>Mode</label><select id="emimode-${l.id}">${MODES.map(m=>`<option>${m}</option>`).join('')}</select></div>
+      </div>
+      <button class="btn block" onclick="payEmi(${l.id},this)">Pay EMI</button>
+      ${st.pays.length?`<div class="small muted" style="margin-top:10px">Last payments: ${st.pays.slice(0,3).map(x=>R(x.amount)+' · '+fmtDate(x.date)).join(' | ')}</div>`:''}`:''}
+    </section>`;
+  }).join('');
+  return `<div class="section-head"><h3>Bank Loans & EMI</h3></div>
+  ${cards||'<div class="empty">No bank loans added yet.</div>'}
+  <button class="btn block" style="margin-top:18px" onclick="showLoanForm=!showLoanForm;render()">${showLoanForm?'Close':'+ Add bank loan'}</button>
+  ${showLoanForm?`<section class="panel"><h3>Add bank loan</h3>
+    <div class="field"><label for="ln-name">Loan name</label><input id="ln-name" placeholder="e.g. Home Loan"></div>
+    <div class="two">
+      <div class="field"><label for="ln-type">Loan type</label><select id="ln-type"><option>Home Loan</option><option>Bike Loan</option><option>Car Loan</option><option>Personal Loan</option><option>Education Loan</option><option>Gold Loan</option><option>Other</option></select></div>
+      <div class="field"><label for="ln-amt">Loan amount</label><input id="ln-amt" type="number" inputmode="decimal" min="1" placeholder="₹" oninput="loanPreview()"></div>
+    </div>
+    <div class="two">
+      <div class="field"><label for="ln-rate">Interest % / year</label><input id="ln-rate" type="number" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 10.5" oninput="loanPreview()"></div>
+      <div class="field"><label for="ln-months">Months</label><input id="ln-months" type="number" min="1" placeholder="e.g. 60" oninput="loanPreview()"></div>
+    </div>
+    <div class="field"><label for="ln-date">Start date</label><input id="ln-date" type="date" value="${todayStr()}"></div>
+    <p id="ln-preview" class="small muted"></p>
+    <button class="btn block" onclick="addLoan(this)">Add loan</button>
+  </section>`:''}`;
+}
+function loanPreview(){
+  const amt=Number($('ln-amt')?.value||0),rate=Number($('ln-rate')?.value||0),months=Number($('ln-months')?.value||0);
+  const el=$('ln-preview');if(!el)return;
+  el.textContent=amt>0&&months>0?`EMI: ${R(emiOf(amt,rate,months))} / month · Total interest: ${R(emiOf(amt,rate,months)*months-amt)}`:'';
+}
+async function addLoan(btn){
+  const name=$('ln-name').value.trim(),type=$('ln-type').value,amount=Number($('ln-amt').value),rate=Number($('ln-rate').value),months=Number($('ln-months').value),start_date=$('ln-date').value||todayStr();
+  if(!name||!(amount>0)||!(months>0))return toast('Fill loan name, amount and months.');
+  setBusy(btn,true,'Saving...');
+  const {error}=await sb.from('loans').insert({user_id:U.id,name,type,amount,rate,months,start_date});
+  setBusy(btn,false);
+  if(error)return toast(error.message);
+  showLoanForm=false;await load();toast('Loan added.');
+}
+async function delLoan(id){
+  if(!confirm('Delete this loan and its EMI history?'))return;
+  await sb.from('loan_payments').delete().eq('loan_id',id);
+  const {error}=await sb.from('loans').delete().eq('id',id);
+  if(error)return toast(error.message);
+  await load();toast('Loan deleted.');
+}
+async function payEmi(id,btn){
+  const l=LOANS.find(x=>x.id===id);if(!l)return;
+  const amount=Number($('emi-'+id).value),mode=$('emimode-'+id).value;
+  if(!(amount>0))return toast('Enter EMI amount.');
+  setBusy(btn,true,'Saving...');
+  const {error:e1}=await sb.from('loan_payments').insert({user_id:U.id,loan_id:id,amount,date:todayStr(),mode});
+  const {error:e2}=e1?{error:e1}:await sb.from('transactions').insert({user_id:U.id,type:'expense',amount,category:'Bills',mode,note:'EMI - '+l.name,date:todayStr()});
+  setBusy(btn,false);
+  if(e1||e2)return toast((e1||e2).message);
+  await load();toast('EMI paid and entry added.');
+}
+
 const views={
   home(){
     const rows=cyc(),income=sum(rows,'income'),expense=sum(rows,'expense');
@@ -628,7 +732,7 @@ const views={
       </div>
       <div class="field"><label for="un">Note</label><input id="un" placeholder="Note (optional)"></div>
       <button class="btn block" onclick="addUdhar(this)">Add loan</button>
-    </section>`:''}`;
+    </section>`:''}${loansSection()}`;
   },
   settings(){
     const connected=!!(TL&&TL.chat_id);

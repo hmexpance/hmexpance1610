@@ -412,6 +412,28 @@ async function handle(u) {
     return fetch(API + 'sendDocument', { method: 'POST', body: f });
   }
 
+
+  if (/\bemi\b/i.test(text)) {
+    const amtMatch = text.replace(/,/g, '').match(/(\d+(?:\.\d+)?)\s*(k|hajar|hazaar|lakh|lac)?/i);
+    const amount = amtMatch ? Number(amtMatch[1]) * (/k|hajar|hazaar/i.test(amtMatch[2]||'') ? 1000 : /lakh|lac/i.test(amtMatch[2]||'') ? 100000 : 1) : 0;
+    const { data: loans } = await sb.from('loans').select('*').eq('user_id', uid).order('id', { ascending: false });
+    if (!loans || !loans.length) return say(chat, '🏦 <b>No bank loan added yet.</b>\nAdd your loan in the web app → Loans → Add bank loan.', { reply_markup: KB });
+    const low = text.toLowerCase();
+    const loan = loans.find(l => low.includes(String(l.name).toLowerCase())) || loans.find(l => low.includes(String(l.type||'').toLowerCase().replace(' loan',''))) || (loans.length === 1 ? loans[0] : null);
+    if (!loan) return say(chat, '🏦 <b>Which loan?</b>\nWrite like: <code>emi 10624 ' + esc(loans[0].name.toLowerCase()) + '</code>\nYour loans: ' + loans.map(l => esc(l.name)).join(', '), { reply_markup: KB });
+    if (!(amount > 0)) return say(chat, '🏦 Write EMI amount like: <code>emi 10624 ' + esc(loan.name.toLowerCase()) + '</code>', { reply_markup: KB });
+    const mode = /upi|gpay|phonepe|paytm/i.test(text) ? 'UPI' : /bank|neft|imps/i.test(text) ? 'Bank' : /cash|rokda/i.test(text) ? 'Cash' : 'Bank';
+    const { error: e1 } = await sb.from('loan_payments').insert({ user_id: uid, loan_id: loan.id, amount, date: today(), mode });
+    if (e1) return say(chat, '❌ <b>Could not save EMI:</b> ' + esc(e1.message), { reply_markup: KB });
+    await sb.from('transactions').insert({ user_id: uid, type: 'expense', amount, category: 'Bills', mode, note: 'EMI - ' + loan.name, date: today() });
+    const { data: pays } = await sb.from('loan_payments').select('amount').eq('loan_id', loan.id);
+    const paid = (pays || []).reduce((a, x) => a + Number(x.amount || 0), 0);
+    const r = Number(loan.rate) / 1200, n = Number(loan.months);
+    const emi = r > 0 ? Number(loan.amount) * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1) : Number(loan.amount) / n;
+    const remaining = Math.max(emi * n - paid, 0);
+    return say(chat, `✅ <b>EMI paid!</b>\n🏦 ${esc(loan.name)} · ${R(amount)} · ${mode}\n📉 Remaining: <b>${R(remaining)}</b> (${Math.ceil(remaining / emi)} EMI left)`, { reply_markup: KB });
+  }
+
   const { data: customRows } = await sb.from('categories').select('name').eq('user_id', uid);
   const p = parse(text, (customRows || []).map(x => x.name));
   if (!p) return say(chat, `🤔 <b>I could not understand that.</b>\n\n${addText()}`, { reply_markup: KB });
