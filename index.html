@@ -313,6 +313,7 @@ const R=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
 const todayStr=()=>new Date().toLocaleDateString('en-CA');
 let U=null,TX=[],CATS=DEF,CUSTOM=[],BUD=[],PROF={},UD=[],TL=null,tab='home',authMode='login';
 let LOANS=[],LPAY=[],showLoanForm=false,openLoanId=0;
+let PETROL=[],showPetrolForm=false;
 let F={q:'',cat:'',mode:''};
 let form={id:0,type:'expense',category:'Food',mode:'Cash'};
 let showBudgetForm=false,showUdharForm=false;
@@ -390,7 +391,7 @@ async function init(){
 }
 async function load(){
   if(!U)return;
-  const [t,c,b,p,u,l,ln,lp]=await Promise.all([
+  const [t,c,b,p,u,l,ln,lp,pf]=await Promise.all([
     sb.from('transactions').select('*').order('date',{ascending:false}).order('id',{ascending:false}),
     sb.from('categories').select('*').order('id'),
     sb.from('budgets').select('*').order('id'),
@@ -398,10 +399,11 @@ async function load(){
     sb.from('udhar').select('*').order('id',{ascending:false}),
     sb.from('telegram_links').select('*').maybeSingle(),
     sb.from('loans').select('*').order('id',{ascending:false}),
-    sb.from('loan_payments').select('*').order('date',{ascending:false})
+    sb.from('loan_payments').select('*').order('date',{ascending:false}),
+    sb.from('petrol_fills').select('*').order('odometer',{ascending:true})
   ]);
   TX=t.data||[];CUSTOM=c.data||[];CATS=[...new Set(DEF.concat(CUSTOM.map(x=>x.name)))];
-  BUD=b.data||[];PROF=p.data||{};UD=u.data||[];TL=l.data||null;LOANS=ln.data||[];LPAY=lp.data||[];
+  BUD=b.data||[];PROF=p.data||{};UD=u.data||[];TL=l.data||null;LOANS=ln.data||[];LPAY=lp.data||[];PETROL=pf.data||[];
   const firstError=[t,c,b,p,u,l].find(x=>x.error);
   render();
   if(firstError)toast('Could not load your data. Please try again.');
@@ -633,6 +635,55 @@ async function payEmi(id,btn){
   await load();toast('EMI paid and entry added.');
 }
 
+function petrolStats(){
+  const fills=[...PETROL].sort((a,b)=>Number(a.odometer)-Number(b.odometer));
+  let totalKm=0,totalLitresUsed=0,lastFull=null,segments=[];
+  fills.forEach(f=>{
+    const litres=Number(f.price)>0?Number(f.amount)/Number(f.price):0;
+    if(f.full_tank){
+      if(lastFull){
+        const km=Number(f.odometer)-Number(lastFull.odometer);
+        const used=lastFull.pendingLitres+litres;
+        if(km>0&&used>0){segments.push({km,litres:used,avg:km/used,date:f.date});totalKm+=km;totalLitresUsed+=used;}
+      }
+      lastFull={odometer:Number(f.odometer),pendingLitres:0};
+    }else if(lastFull){
+      lastFull.pendingLitres+=litres;
+    }
+  });
+  const avg=totalLitresUsed>0?totalKm/totalLitresUsed:0;
+  const last=fills[fills.length-1];
+  const lastPrice=last?Number(last.price):0;
+  const lastLitres=last&&lastPrice>0?Number(last.amount)/lastPrice:0;
+  const month=todayStr().slice(0,7);
+  const monthFills=fills.filter(f=>String(f.date).startsWith(month));
+  return {fills,avg,segments,last,lastPrice,lastLitres,
+    range:avg>0?lastLitres*avg:0,
+    costPerKm:avg>0&&lastPrice>0?lastPrice/avg:0,
+    monthAmount:monthFills.reduce((a,f)=>a+Number(f.amount||0),0),
+    best:segments.length?Math.max(...segments.map(x=>x.avg)):0};
+}
+async function addPetrol(btn){
+  const date=$('pf-date').value||todayStr(),amount=Number($('pf-amt').value),price=Number($('pf-price').value),odometer=Number($('pf-odo').value),full_tank=$('pf-full').checked;
+  if(!(amount>0)||!(price>0)||!(odometer>0))return toast('Fill amount, price per litre and odometer km.');
+  setBusy(btn,true,'Saving...');
+  const {error}=await sb.from('petrol_fills').insert({user_id:U.id,date,amount,price,odometer,full_tank});
+  if(!error)await sb.from('transactions').insert({user_id:U.id,type:'expense',amount,category:'Travel',mode:'UPI',note:'Petrol '+(amount/price).toFixed(2)+' L',date});
+  setBusy(btn,false);
+  if(error)return toast(error.message);
+  showPetrolForm=false;await load();toast('Petrol added.');
+}
+async function delPetrol(id){
+  if(!confirm('Delete this petrol fill?'))return;
+  const {error}=await sb.from('petrol_fills').delete().eq('id',id);
+  if(error)return toast(error.message);
+  await load();toast('Petrol fill deleted.');
+}
+function petrolPreview(){
+  const amt=Number($('pf-amt')?.value||0),price=Number($('pf-price')?.value||0),el=$('pf-preview');
+  if(el)el.textContent=amt>0&&price>0?`Petrol: ${(amt/price).toFixed(2)} litre`:'';
+}
+
 const views={
   home(){
     const rows=cyc(),income=sum(rows,'income'),expense=sum(rows,'expense');
@@ -750,6 +801,7 @@ const views={
     </section>
     <section class="menu-card">
       <button class="menu-row" onclick="setTab('telegram')"><span class="cat-icon" style="background:#e3f2fd;color:#229ed9">${svg('send')}</span><span class="grow"><b>Telegram</b><div class="small muted">${connected?'Connected · Live entries are on':'Connect'}</div></span><span class="${connected?'green':'muted'}">● ${connected?'Connected':'›'}</span></button>
+      <button class="menu-row" onclick="setTab('petrol')"><span class="cat-icon" style="background:#fff3d6;color:#8a6414">${svg('travel')}</span><span class="grow"><b>Petrol / Mileage</b><div class="small muted">Bike average, petrol price and range</div></span><span class="muted">›</span></button>
       <button class="menu-row" onclick="toggleTheme()"><span class="cat-icon" style="background:#efe7ff;color:#7c3aed">${svg('eye')}</span><span class="grow"><b>Dark Mode</b><div class="small muted">Easy on the eyes</div></span><span class="switch ${dark?'on':''}"></span></button>
       <button class="menu-row" onclick="logout()"><span class="cat-icon" style="background:#faece8;color:#c84b3f">${svg('x')}</span><span class="grow"><b class="red">Logout</b></span><span class="muted">›</span></button>
     </section>
@@ -766,6 +818,43 @@ const views={
       <button class="btn secondary" onclick="addCat(this)">+ Add category</button>
     </section>`;
   },
+  petrol(){
+    const st=petrolStats();
+    const list=[...st.fills].reverse().map(f=>`<div class="row">
+      <div class="row-main"><div class="row-title">${R(f.amount)} · ${Number(f.price)>0?(Number(f.amount)/Number(f.price)).toFixed(2):0} L</div>
+      <div class="row-sub">${fmtDate(f.date)} · ${R(f.price)}/litre · ${Number(f.odometer).toLocaleString('en-IN')} km${f.full_tank?' · Full tank':''}</div></div>
+      <button class="icon-btn delete" onclick="delPetrol(${f.id})" aria-label="Delete petrol fill">${svg('trash')}</button>
+    </div>`).join('');
+    return `<button class="link-btn" onclick="setTab('settings')">← Settings</button>
+    <h2 style="margin-top:8px">Petrol / Mileage</h2><p class="muted" style="margin-top:-10px">Bike average and petrol kharcho</p>
+    <section class="balance"><div class="balance-label">Bike average</div>
+      <div class="balance-amount">${st.avg?st.avg.toFixed(1)+' km/litre':'—'}</div>
+      <div class="inout">
+        <div><span>Last fill range</span><b>${st.range?Math.round(st.range)+' km':'—'}</b></div>
+        <div><span>Cost per km</span><b>${st.costPerKm?R(st.costPerKm):'—'}</b></div>
+      </div>
+    </section>
+    <div class="home-grid">
+      <div class="mini-card"><div class="label">This month petrol</div><b>${R(st.monthAmount)}</b></div>
+      <div class="mini-card"><div class="label">Best average</div><b>${st.best?st.best.toFixed(1)+' km/litre':'—'}</b></div>
+    </div>
+    ${!st.avg?'<p class="insight">Average mate be var <b>Full tank</b> petrol bharavo ane odometer km nakho. Bija full tank pachhi average dekhase.</p>':''}
+    <button class="btn block" style="margin-top:18px" onclick="showPetrolForm=!showPetrolForm;render()">${showPetrolForm?'Close':'+ Add petrol'}</button>
+    ${showPetrolForm?`<section class="panel"><h3>Add petrol</h3>
+      <div class="field"><label for="pf-date">Date</label><input id="pf-date" type="date" value="${todayStr()}"></div>
+      <div class="two">
+        <div class="field"><label for="pf-amt">Amount ₹</label><input id="pf-amt" type="number" inputmode="decimal" min="1" placeholder="500" oninput="petrolPreview()"></div>
+        <div class="field"><label for="pf-price">Price per litre ₹</label><input id="pf-price" type="number" inputmode="decimal" step="0.01" min="1" placeholder="95.50" oninput="petrolPreview()"></div>
+      </div>
+      <div class="field"><label for="pf-odo">Odometer km</label><input id="pf-odo" type="number" inputmode="decimal" min="1" placeholder="12450"></div>
+      <label style="display:flex;gap:10px;align-items:center;margin:12px 0"><input id="pf-full" type="checkbox" style="width:20px;height:20px"> Full tank karyu</label>
+      <p id="pf-preview" class="small muted"></p>
+      <button class="btn block" onclick="addPetrol(this)">Add petrol</button>
+    </section>`:''}
+    <div class="section-head"><h3>Petrol fills</h3></div>
+    ${list?`<div class="list">${list}</div>`:'<div class="empty">No petrol fills yet.</div>'}`;
+  },
+
   telegram(){
     const connected=!!(TL&&TL.chat_id);
     const link=TL&&TL.code?`https://t.me/${BOT}?start=${encodeURIComponent(TL.code)}`:`https://t.me/${BOT}`;

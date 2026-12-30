@@ -507,6 +507,27 @@ async function handle(u) {
   }
 
 
+  if (/^petrol\b/i.test(text.trim())) {
+    const nums = [...text.replace(/,/g, '').matchAll(/\d+(?:\.\d+)?/g)].map(x => Number(x[0]));
+    if (nums.length < 3) return say(chat, '⛽ Write like: <code>petrol 500 95.5 12450</code>\n(amount, price per litre, odometer km). Full tank hoy to chhelle <code>full</code> lakho.', { reply_markup: KB });
+    const [amount, price, odometer] = nums;
+    const full_tank = /full/i.test(text);
+    const { error } = await sb.from('petrol_fills').insert({ user_id: uid, date: today(), amount, price, odometer, full_tank });
+    if (error) return say(chat, '❌ <b>Could not save petrol:</b> ' + esc(error.message), { reply_markup: KB });
+    await sb.from('transactions').insert({ user_id: uid, type: 'expense', amount, category: 'Travel', mode: 'UPI', note: 'Petrol ' + (amount / price).toFixed(2) + ' L', date: today() });
+    const { data: fills } = await sb.from('petrol_fills').select('*').eq('user_id', uid).order('odometer', { ascending: true });
+    let totalKm = 0, totalLitres = 0, lastFull = null;
+    (fills || []).forEach(f => {
+      const litres = Number(f.amount) / Number(f.price);
+      if (f.full_tank) {
+        if (lastFull) { const km = Number(f.odometer) - lastFull.odo; const used = lastFull.pending + litres; if (km > 0 && used > 0) { totalKm += km; totalLitres += used; } }
+        lastFull = { odo: Number(f.odometer), pending: 0 };
+      } else if (lastFull) lastFull.pending += litres;
+    });
+    const avg = totalLitres > 0 ? totalKm / totalLitres : 0;
+    return say(chat, `⛽ <b>Petrol added!</b>\n${R(amount)} · ${(amount / price).toFixed(2)} litre · ${R(price)}/litre\n🛵 Odometer: ${odometer.toLocaleString('en-IN')} km${full_tank ? ' · Full tank' : ''}${avg ? `\n📊 Bike average: <b>${avg.toFixed(1)} km/litre</b>\n🛣️ Aa petrol ma andaje <b>${Math.round(amount / price * avg)} km</b> chalse` : '\n📊 Average mate biju full tank joie chhe.'}`, { reply_markup: KB });
+  }
+
   if (/\bemi\b/i.test(text)) {
     const amtMatch = text.replace(/,/g, '').match(/(\d+(?:\.\d+)?)\s*(k|hajar|hazaar|lakh|lac)?/i);
     const amount = amtMatch ? Number(amtMatch[1]) * (/k|hajar|hazaar/i.test(amtMatch[2]||'') ? 1000 : /lakh|lac/i.test(amtMatch[2]||'') ? 100000 : 1) : 0;
