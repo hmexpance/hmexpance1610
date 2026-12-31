@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>MoneyMitra</title>
 <meta name="description" content="Your expenses, Telegram and web in one place.">
-<meta name="theme-color" content="#111827">
+<meta name="theme-color" content="#3b1470">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -290,45 +290,45 @@ html.dark .cat-choice.selected{background:#1d3329}
 @media(max-width:520px){.home-grid{grid-template-columns:1fr 1.25fr}.row-actions{display:flex}.balance-amount{font-size:40px}.budget-hero{padding:20px}.ring{width:88px;height:88px}}
 
 
-/* MoneyMitra premium charcoal redesign */
+/* MoneyMitra premium royal purple redesign */
 :root,html.dark{
-  --bg:#0d1117;--surface:rgba(255,255,255,.06);--ink:#f4f6f3;--muted:#9aa79e;--line:rgba(255,255,255,.10);
-  --green:#10b981;--green-soft:rgba(16,185,129,.14);--red:#e07a6f;--red-soft:rgba(224,122,111,.14);
-  --input:rgba(255,255,255,.06);--nav:rgba(17,24,39,.88);--shadow:0 24px 60px rgba(0,0,0,.45)
+  --bg:#f6f1fa;--surface:rgba(255,255,255,.72);--ink:#2a1745;--muted:#7d7390;--line:rgba(59,20,112,.12);
+  --green:#7c3aed;--green-soft:rgba(124,58,237,.12);--red:#c65d55;--red-soft:rgba(198,93,85,.12);
+  --input:rgba(255,255,255,.78);--nav:rgba(255,255,255,.88);--shadow:0 24px 60px rgba(59,20,112,.16)
 }
 body{
   background:
-    radial-gradient(560px 320px at 85% -60px,rgba(16,185,129,.22),transparent 65%),
-    radial-gradient(480px 300px at -80px 30%,rgba(217,196,119,.10),transparent 65%),
-    linear-gradient(180deg,#111827,#0d1117 45%);
+    radial-gradient(560px 320px at 85% -60px,rgba(124,58,237,.20),transparent 65%),
+    radial-gradient(480px 300px at -80px 30%,rgba(232,180,184,.28),transparent 65%),
+    linear-gradient(180deg,#fbf8ff,#f6f1fa 45%);
   background-attachment:fixed;font-size:16px
 }
 h1{font-size:28px}h2{font-size:28px}h3{font-size:20px}
 .small,.eyebrow,.row-sub,.balance-label,.inout span,.field label{font-size:13px}
 #app{padding:24px 16px 120px}
 .balance{
-  border:1px solid rgba(217,196,119,.22);border-radius:24px;padding:24px;
-  background:linear-gradient(145deg,rgba(16,185,129,.30),rgba(7,91,73,.42) 55%,rgba(17,24,39,.72));
-  box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.14);backdrop-filter:blur(16px)
+  border:1px solid rgba(232,180,184,.45);border-radius:24px;padding:24px;
+  background:linear-gradient(145deg,rgba(124,58,237,.88),rgba(59,20,112,.94) 58%,rgba(42,23,69,.96));
+  box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.20);backdrop-filter:blur(16px)
 }
-.balance-label{color:rgba(255,255,255,.72);letter-spacing:.02em}
+.balance-label{color:rgba(255,255,255,.76);letter-spacing:.02em}
 .balance-amount{font-size:28px;color:#fff;margin:8px 0 16px}
-.inout b{font-size:20px}.inout span{color:rgba(255,255,255,.66)}
-.inout>div:first-child{border-color:rgba(255,255,255,.14)}
+.inout b{font-size:20px}.inout span{color:rgba(255,255,255,.68)}
+.inout>div:first-child{border-color:rgba(255,255,255,.16)}
 .mini-card,.panel,.list,.summary,.budget-hero,.loan-card,.menu-row,.search,.filter select,.field input,.field select,.field textarea,.filter-chip,.telegram-pill{
   background:var(--surface);border:1px solid var(--line);border-radius:16px;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(14px)
+  box-shadow:0 10px 28px rgba(59,20,112,.07),inset 0 1px 0 rgba(255,255,255,.65);backdrop-filter:blur(14px)
 }
 .mini-card{padding:16px}.panel{padding:16px}.list{padding:0 16px}.summary{padding:0 16px}
 .row{padding:16px 0}.menu-row{padding:16px;margin-bottom:8px;width:100%}
-.btn{border-radius:16px;background:linear-gradient(135deg,#10b981,#087d61);border-color:transparent;box-shadow:0 12px 28px rgba(16,185,129,.28)}
+.btn{border-radius:16px;background:linear-gradient(135deg,#7c3aed,#3b1470);border-color:transparent;box-shadow:0 12px 28px rgba(124,58,237,.28)}
 .btn.secondary{background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:none}
-.avatar{background:linear-gradient(135deg,#10b981,#075b49);color:#fff;border-color:rgba(217,196,119,.35)}
-.cat-icon{border-color:var(--line);background:rgba(255,255,255,.07)}
-.progress{height:8px;background:rgba(255,255,255,.10)}
-.progress i{background:linear-gradient(90deg,#10b981,#d9c477)}
+.avatar{background:linear-gradient(135deg,#7c3aed,#3b1470);color:#fff;border-color:rgba(232,180,184,.55)}
+.cat-icon{border-color:var(--line);background:rgba(255,255,255,.72)}
+.progress{height:8px;background:rgba(59,20,112,.10)}
+.progress i{background:linear-gradient(90deg,#7c3aed,#e8b4b8)}
 .filter-chip{padding:8px 14px;color:var(--muted)}
-.filter-chip.active{background:linear-gradient(135deg,#10b981,#087d61);color:#fff;border-color:transparent}
+.filter-chip.active{background:linear-gradient(135deg,#7c3aed,#3b1470);color:#fff;border-color:transparent}
 .bottom-nav,nav{backdrop-filter:blur(18px)}
 .field input,.field select,.field textarea{padding:12px 14px}
 .empty{border:1px dashed var(--line);border-radius:16px;padding:24px 16px}
