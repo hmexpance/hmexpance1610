@@ -314,6 +314,7 @@ const todayStr=()=>new Date().toLocaleDateString('en-CA');
 let U=null,TX=[],CATS=DEF,CUSTOM=[],BUD=[],PROF={},UD=[],TL=null,tab='home',authMode='login';
 let LOANS=[],LPAY=[],showLoanForm=false,openLoanId=0;
 let PETROL=[],showPetrolForm=false;
+let SEL_MONTH='';
 let F={q:'',cat:'',mode:''};
 let form={id:0,type:'expense',category:'Food',mode:'Cash'};
 let showBudgetForm=false,showUdharForm=false;
@@ -686,7 +687,16 @@ function petrolPreview(){
 
 const views={
   home(){
-    const rows=cyc(),income=sum(rows,'income'),expense=sum(rows,'expense');
+    const months=[...new Set(TX.map(x=>String(x.date).slice(0,7)))].sort().reverse();
+    const curMonth=todayStr().slice(0,7);
+    if(!months.includes(curMonth))months.unshift(curMonth);
+    if(!SEL_MONTH||!months.includes(SEL_MONTH))SEL_MONTH=curMonth;
+    const rows=TX.filter(x=>String(x.date).startsWith(SEL_MONTH));
+    const income=sum(rows,'income'),expense=sum(rows,'expense');
+    const prevRows=TX.filter(x=>String(x.date).slice(0,7)<SEL_MONTH);
+    const prevBalance=sum(prevRows,'income')-sum(prevRows,'expense');
+    const totalBalance=prevBalance+income-expense;
+    const monthName=new Date(SEL_MONTH+'-01T00:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'});
     const todayExpense=TX.filter(x=>x.date===todayStr()&&x.type==='expense').reduce((a,x)=>a+Number(x.amount||0),0);
     const initial=(PROF.name||U.email||'K').trim().charAt(0).toUpperCase();
     const overall=BUD.find(b=>b.category==='ALL');
@@ -697,13 +707,20 @@ const views={
       <div><p class="eyebrow">Hello</p><h1 style="font-size:27px;margin:0">${esc(PROF.name||'Friend')} 👋</h1></div></div>
       <button class="telegram-pill" onclick="setTab('telegram')">${svg('send')}<span class="live-dot"></span>${connected?'Telegram Live':'Telegram Connect'}</button>
     </div>
+    <div class="toolbar-row" style="margin:16px 0 10px">
+      <b>${monthName}</b>
+      <select aria-label="Select month" style="width:auto;min-height:40px;padding:6px 12px;border-radius:999px" onchange="SEL_MONTH=this.value;render()">
+        ${months.map(m=>`<option value="${m}" ${m===SEL_MONTH?'selected':''}>${new Date(m+'-01T00:00:00').toLocaleDateString('en-IN',{month:'short',year:'numeric'})}</option>`).join('')}
+      </select>
+    </div>
     <section class="balance">
-      <div class="balance-label">Balance · ${fmtDate(cycleStart())} onwards</div>
-      <div class="balance-amount">${R(income-expense)}</div>
+      <div class="balance-label">Total Balance · badha paisa</div>
+      <div class="balance-amount">${R(totalBalance)}</div>
       <div class="inout">
-        <div><span>↑ Income</span><b class="green">+${R(income)}</b></div>
-        <div><span>↓ Expense</span><b class="red">-${R(expense)}</b></div>
+        <div><span>↑ Income (${monthName.split(' ')[0]})</span><b class="green">+${R(income)}</b></div>
+        <div><span>↓ Expense (${monthName.split(' ')[0]})</span><b class="red">-${R(expense)}</b></div>
       </div>
+      <div class="small" style="margin-top:12px;opacity:.85">Pehla nu balance: ${R(prevBalance)} · Aa mahine vadhyu/ghatyu: ${income-expense>=0?'+':''}${R(income-expense)}</div>
     </section>
     <div class="home-grid">
       <div class="mini-card"><div class="label">Today's spending</div><b>${R(todayExpense)}</b></div>
